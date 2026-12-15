@@ -1,0 +1,352 @@
+html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coffee factory | Menú Digital y Calculadora BCV</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display (cursiva elegante para 'Coffee'), Plus Jakarta Sans (moderna para 'factory' y cuerpo) y Noto Sans SC (para caracteres chinos de Bubble Tea) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Playfair+Display:ital,wght@0,600;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: {
+                            DEFAULT: '#F7F4EB',
+                            dark: '#EFECE1',
+                            card: '#FCFBF7'
+                        },
+                        espresso: {
+                            DEFAULT: '#33261D',
+                            light: '#5A4A3F',
+                            muted: '#857568'
+                        },
+                        editorial: '#D8CFC2',
+                        terracotta: {
+                            DEFAULT: '#A67B5B',
+                            light: '#C49E82',
+                            dark: '#8C6244'
+                        }
+                    },
+                    fontFamily: {
+                        serifItalic: ['"Playfair Display"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', '"Noto Sans SC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Textura sutil de papel artesanal inspirada en el menú físico */
+        body {
+            background-color: #F7F4EB;
+            background-image: radial-gradient(#33261D0A 1px, transparent 0), radial-gradient(#A67B5B0D 1px, transparent 0);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+            color: #33261D;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Ocultar barra de scroll en las pestañas horizontales manteniendo funcionalidad */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Líneas dobles editoriales del menú físico */
+        .double-rule {
+            border-top: 1px solid #33261D;
+            border-bottom: 1px solid #33261D;
+            height: 4px;
+            opacity: 0.75;
+        }
+
+        /* Animación suave para el modal inferior */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-terracotta selection:text-white pb-28 lg:pb-12">
+
+    <!-- ENCABEZADO PRINCIPAL -->
+    <header class="pt-5 pb-4 px-4 sm:px-6 max-w-7xl mx-auto">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            
+            <!-- Fila Superior: Logo + Widget de Tasa BCV -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Logo Tipográfico exacto del menú físico -->
+                <a href="#" onclick="resetFilters(event)" class="inline-flex flex-col items-center select-none group">
+                    <span class="font-serifItalic italic text-3xl sm:text-4xl text-espresso leading-none tracking-tight group-hover:text-terracotta transition-colors">
+                        Coffee
+                    </span>
+                    <span class="font-sans font-extrabold text-2xl sm:text-3xl text-espresso leading-none tracking-tight -mt-1">
+                        factory
+                    </span>
+                </a>
+
+                <!-- Indicador de Tasa Oficial BCV + Botón de Edición Manual -->
+                <div class="flex items-center gap-2 bg-cream-card px-3.5 py-2 rounded-2xl border border-editorial shadow-2xs">
+                    <div class="flex items-center gap-2">
+                        <span id="bcvStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" title="Consultando tasa BCV..."></span>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span id="bcvLabel" class="text-[11px] font-bold uppercase tracking-wider text-espresso-muted">Tasa BCV</span>
+                                <span id="bcvValueDisplay" class="text-xs sm:text-sm font-extrabold text-espresso tabular-nums">Cargando...</span>
+                            </div>
+                            <p id="bcvSubtext" class="text-[10px] text-espresso-muted leading-none mt-0.5">Consultando API oficial...</p>
+                        </div>
+                    </div>
+
+                    <div class="h-6 w-px bg-editorial mx-0.5"></div>
+
+                    <!-- Botón para abrir/cerrar edición manual de tasa -->
+                    <button 
+                        type="button"
+                        onclick="toggleRateEditor()" 
+                        title="Editar tasa BCV manualmente"
+                        class="p-1.5 rounded-xl bg-cream-dark hover:bg-espresso text-espresso hover:text-cream transition-colors cursor-pointer"
+                        aria-label="Editar tasa BCV"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de búsqueda en tiempo real -->
+            <div class="relative w-full lg:max-w-md">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-espresso-muted">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+                    </svg>
+                </div>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Buscar café, bubble tea, arepas, comida china..." 
+                    class="w-full pl-11 pr-10 py-3 rounded-2xl bg-cream-card border border-editorial text-espresso placeholder-espresso-muted/80 text-sm focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/20 transition-all shadow-2xs"
+                >
+                <button 
+                    id="clearSearchBtn" 
+                    onclick="clearSearch()" 
+                    class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-espresso-muted hover:text-espresso cursor-pointer"
+                    aria-label="Limpiar búsqueda"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANEL DESPLEGABLE PARA EDITAR LA TASA MANUALMENTE O REINTENTAR API -->
+        <div id="rateEditorPanel" class="hidden mt-3 p-3.5 rounded-2xl bg-cream-card border border-terracotta/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs text-espresso-light">
+                <svg class="w-4 h-4 text-terracotta shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>Ajusta la tasa de cambio (<strong>Bs. por 1 USD</strong>) para recalcular todo el menú:</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1 sm:w-36">
+                    <input 
+                        type="number" 
+                        id="manualRateInput" 
+                        step="0.01" 
+                        min="0.01"
+                        placeholder="Ej: 52.40"
+                        class="w-full pl-3 pr-9 py-2 rounded-xl bg-cream border border-editorial text-sm font-bold text-espresso focus:outline-none focus:border-terracotta tabular-nums"
+                    >
+                    <span class="absolute inset-y-0 right-3 flex items-center text-xs font-bold text-espresso-muted">Bs</span>
+                </div>
+                <button 
+                    type="button"
+                    onclick="applyManualRate()" 
+                    class="px-3.5 py-2 rounded-xl bg-espresso text-cream text-xs font-bold hover:bg-terracotta transition-colors cursor-pointer"
+                >
+                    Aplicar
+                </button>
+                <button 
+                    type="button"
+                    onclick="fetchBCVRate(true)" 
+                    title="Volver a consultar tasa oficial BCV"
+                    class="px-3 py-2 rounded-xl bg-cream-dark text-espresso text-xs font-semibold hover:bg-espresso/10 border border-editorial transition-colors cursor-pointer"
+                >
+                    Sincronizar BCV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVEGACIÓN PEGAJOSA (STICKY) POR CATEGORÍAS -->
+    <nav class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-y border-editorial shadow-2xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div id="categoryTabs" class="flex items-center gap-2 py-3 overflow-x-auto no-scrollbar">
+                <!-- Las pestañas se renderizan dinámicamente desde JS -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTENIDO PRINCIPAL: MENÚ + CALCULADORA DE CUENTA EN ESCRITORIO -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- COLUMNA IZQUIERDA: LISTADO DE PLATILLOS Y BEBIDAS -->
+            <div class="lg:col-span-8">
+                <!-- Contador de resultados y filtro activo -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <p id="resultsCounter" class="text-xs sm:text-sm font-medium text-espresso-light">
+                        Mostrando todo el menú
+                    </p>
+                    <span class="text-xs text-espresso-muted">
+                        Precios en <strong>USD ($)</strong> y <strong>Bolívares (Bs.)</strong>
+                    </span>
+                </div>
+
+                <!-- Contenedor dinámico de secciones y tarjetas -->
+                <div id="menuContainer" class="space-y-10"></div>
+
+                <!-- Estado vacío si no hay coincidencias de búsqueda -->
+                <div id="emptyState" class="hidden py-16 px-4 text-center bg-cream-card rounded-3xl border border-editorial">
+                    <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-cream-dark flex items-center justify-center text-terracotta">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-espresso mb-1">No encontramos coincidencias</h3>
+                    <p class="text-sm text-espresso-light max-w-md mx-auto mb-5">
+                        No hay platillos o bebidas que coincidan con tu búsqueda. Intenta con otro término o explora todas las categorías.
+                    </p>
+                    <button onclick="resetFilters()" class="px-5 py-2.5 rounded-xl bg-espresso text-cream text-sm font-semibold hover:bg-terracotta transition-colors cursor-pointer">
+                        Ver todo el menú
+                    </button>
+                </div>
+            </div>
+
+            <!-- COLUMNA DERECHA (ESCRITORIO): CALCULADORA DE CUENTA FIJA -->
+            <aside class="hidden lg:block lg:col-span-4 sticky top-20">
+                <div class="bg-cream-card rounded-3xl border border-editorial shadow-md overflow-hidden">
+                    <div class="p-5 bg-espresso text-cream flex items-center justify-between">
+                        <div>
+                            <h2 class="font-bold text-lg tracking-tight">Tu Cuenta</h2>
+                            <p class="text-xs text-cream/75">Calculadora de consumo estimado</p>
+                        </div>
+                        <span id="desktopCartBadge" class="px-3 py-1 rounded-full bg-terracotta text-white text-xs font-bold">
+                            0 ítems
+                        </span>
+                    </div>
+
+                    <!-- Cuerpo de la calculadora en escritorio -->
+                    <div id="desktopCartBody" class="p-5">
+                        <!-- Renderizado dinámico -->
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- BARRA FLOTANTE INFERIOR EN MÓVILES / TABLETS -->
+    <div id="mobileFloatingBar" class="lg:hidden fixed bottom-0 inset-x-0 z-40 p-3 sm:p-4 bg-gradient-to-t from-cream via-cream/95 to-transparent pointer-events-none">
+        <div class="max-w-2xl mx-auto pointer-events-auto">
+            <button 
+                onclick="openCartModal()" 
+                class="w-full py-3.5 px-5 rounded-2xl bg-espresso text-cream shadow-xl shadow-espresso/25 flex items-center justify-between hover:bg-espresso/95 active:scale-[0.99] transition-all border border-terracotta/30 cursor-pointer"
+            >
+                <div class="flex items-center gap-3">
+                    <span id="mobileCartCount" class="w-8 h-8 rounded-xl bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">
+                        0
+                    </span>
+                    <div class="text-left">
+                        <span class="block text-sm font-bold leading-tight">Ver mi cuenta</span>
+                        <span id="mobileCartSubtitle" class="block text-[11px] text-cream/75">Agrega platillos para calcular</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5 text-right">
+                    <div>
+                        <span id="mobileCartTotalUsd" class="block text-base sm:text-lg font-extrabold text-cream leading-tight tabular-nums">$0.00</span>
+                        <span id="mobileCartTotalBs" class="block text-[11px] font-semibold text-terracotta-light leading-tight tabular-nums">Bs. 0,00</span>
+                    </div>
+                    <svg class="w-5 h-5 text-terracotta-light shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                    </svg>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL DE CUENTA PARA MÓVILES / TABLETS -->
+    <div id="cartModal" class="hidden fixed inset-0 z-50 lg:hidden">
+        <!-- Backdrop -->
+        <div onclick="closeCartModal()" class="fixed inset-0 bg-espresso/60 backdrop-blur-xs transition-opacity"></div>
+        
+        <!-- Panel deslizante -->
+        <div class="fixed inset-x-0 bottom-0 max-h-[90vh] flex flex-col bg-cream-card rounded-t-3xl shadow-2xl border-t border-editorial animate-slide-up">
+            <!-- Handle superior -->
+            <div class="pt-3 pb-1 flex justify-center cursor-pointer" onclick="closeCartModal()">
+                <div class="w-12 h-1.5 rounded-full bg-espresso/20"></div>
+            </div>
+
+            <!-- Cabecera del modal -->
+            <div class="px-5 py-3 border-b border-editorial flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-espresso">Tu Cuenta Estimada</h2>
+                    <p class="text-xs text-espresso-muted">Desglose en Dólares ($) y Bolívares (Bs.)</p>
+                </div>
+                <button onclick="closeCartModal()" class="p-2 rounded-xl bg-cream-dark text-espresso hover:bg-espresso hover:text-cream transition-colors cursor-pointer" aria-label="Cerrar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Contenido scrollable del modal -->
+            <div id="mobileModalCartBody" class="p-5 overflow-y-auto flex-1">
+                <!-- Renderizado dinámico -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN PARA LIMPIAR CUENTA (Sin usar confirm() nativo) -->
+    <div id="clearConfirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div onclick="closeClearConfirmModal()" class="fixed inset-0 bg-espresso/50 backdrop-blur-xs"></div>
+        <div class="relative bg-cream-card rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-editorial text-center z-10">
+            <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-700 mx-auto mb-3 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-espresso mb-1">¿Limpiar toda la cuenta?</h3>
+            <p class="text-sm text-espresso-light mb-5">Se reiniciará a cero el cálculo de todos los platillos y bebidas seleccionados.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeClearConfirmModal()" class="py-2.5 px-4 rounded-xl bg-cream-dark text-espresso font-semibold text-sm hover:bg-espresso/10 transition-colors cursor-pointer">
+                    Cancelar
+                </button>
+                <button onclick="executeClearCart()" class="py-2.5 px-4 rounded-xl bg-red-700 text-white font-semibold text-sm hover:bg-red-800 transition-colors cursor-pointer">
+                    Sí, limpiar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICACIÓN -->
+    <div id="toastNotification" class="fixed top-20 right-4 z-50 transform translate-x-full opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-espresso text-cream px-4 py-3 rounded-2xl shadow-lg border border-terracotta/40 flex items-center gap-2.5 text-sm font-medium">
+            <span class="w-2 h-2 rounded-full bg-terracotta-light"></span>
+            <span id="t

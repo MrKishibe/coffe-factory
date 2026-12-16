@@ -323,10 +323,10 @@ const DESKTOP_MOTIFS = {
   `
 };
 
-/* Motivos adaptados al encuadre vertical del teléfono (430x900) */
+/* Motivos adaptados al encuadre vertical del teléfono (430x900) con mayor contraste */
 const MOBILE_MOTIFS = {
   coffeeBeans: `
-    <g fill="#A8784C" opacity="0.50" transform="translate(55, 290) scale(0.76)">
+    <g fill="#A8784C" opacity="0.68" transform="translate(55, 290) scale(0.76)">
       <g transform="translate(0, 75) rotate(-32)">
         <ellipse cx="0" cy="0" rx="58" ry="86"/>
         <path d="M-4 -80 C-22 -28, 22 28, 4 80" stroke="#F5F1E7" stroke-width="7.5" fill="none" stroke-linecap="round"/>
@@ -342,7 +342,7 @@ const MOBILE_MOTIFS = {
     </g>
   `,
   teaCup: `
-    <g transform="translate(300, 645) scale(0.80)" opacity="0.50">
+    <g transform="translate(300, 645) scale(0.80)" opacity="0.68">
       <path d="M25 -15 C45 -45, 95 -40, 125 -85 C105 -45, 65 -35, 45 -10 Z" fill="#A8784C"/>
       <path d="M55 -10 C75 -32, 115 -28, 140 -62 C122 -30, 88 -24, 68 -5 Z" fill="#A8784C"/>
       <ellipse cx="35" cy="92" rx="108" ry="20" fill="#A8784C"/>
@@ -355,7 +355,7 @@ const MOBILE_MOTIFS = {
     </g>
   `,
   teaCupTop: `
-    <g transform="translate(300, 265) scale(0.82)" opacity="0.50">
+    <g transform="translate(300, 265) scale(0.82)" opacity="0.68">
       <path d="M25 -15 C45 -45, 95 -40, 125 -85 C105 -45, 65 -35, 45 -10 Z" fill="#A8784C"/>
       <path d="M55 -10 C75 -32, 115 -28, 140 -62 C122 -30, 88 -24, 68 -5 Z" fill="#A8784C"/>
       <ellipse cx="35" cy="92" rx="108" ry="20" fill="#A8784C"/>
@@ -368,7 +368,7 @@ const MOBILE_MOTIFS = {
     </g>
   `,
   icedCoffee: `
-    <g transform="translate(305, 560) rotate(16) scale(0.82)" opacity="0.48">
+    <g transform="translate(305, 560) rotate(16) scale(0.82)" opacity="0.66">
       <rect x="64" y="-75" width="14" height="85" rx="4" fill="#996B42"/>
       <ellipse cx="62" cy="12" rx="74" ry="16" fill="none" stroke="#8C5E36" stroke-width="6.5"/>
       <ellipse cx="62" cy="4" rx="64" ry="12" fill="none" stroke="#8C5E36" stroke-width="5.5"/>
@@ -381,7 +381,7 @@ const MOBILE_MOTIFS = {
     </g>
   `,
   bubbleTeaCup: `
-    <g transform="translate(30, 515) rotate(18) scale(0.65)" opacity="0.52">
+    <g transform="translate(30, 515) rotate(18) scale(0.65)" opacity="0.68">
       <rect x="115" y="-95" width="26" height="125" rx="4" fill="#C4813D"/>
       <path d="M0 24 L190 24 L158 310 C155 326, 136 334, 95 334 C54 334, 35 326, 32 310 Z" fill="#F5F1E7" stroke="#877D72" stroke-width="9.5"/>
       <path d="M13 54 L177 54 L149 302 C147 314, 130 320, 95 320 C60 320, 43 314, 41 302 Z" fill="#D6B97E"/>
@@ -397,7 +397,7 @@ const MOBILE_MOTIFS = {
     </g>
   `,
   bobaPearls: `
-    <g transform="translate(230, 645) scale(0.65)" opacity="0.50">
+    <g transform="translate(230, 645) scale(0.65)" opacity="0.68">
       <circle cx="135" cy="35" r="68" fill="#543A2E"/>
       <path d="M98 15 C106 2, 126 -4, 136 4 C124 14, 112 22, 98 15 Z" fill="#F5F1E7"/>
       <circle cx="92" cy="28" r="7" fill="#F5F1E7"/>
@@ -415,7 +415,7 @@ const MOBILE_MOTIFS = {
     </g>
   `,
   empanadas: `
-    <g opacity="0.52">
+    <g opacity="0.68">
       <g transform="translate(55, 280) rotate(-52) scale(0.82)">
         <path d="M-95 0 C-95 -62, 95 -62, 95 0 Z" fill="#B5895E"/>
         <path d="M-85 -4 C-85 -48, 85 -48, 85 -4" stroke="#855D38" stroke-width="3.5" stroke-dasharray="6 10" fill="none"/>
@@ -430,7 +430,7 @@ const MOBILE_MOTIFS = {
     </g>
   `,
   burgerAndFries: `
-    <g opacity="0.50">
+    <g opacity="0.68">
       <g transform="translate(320, 265) scale(0.75)">
         <path d="M-125 0 C-125 -82, 125 -82, 125 0 Z" fill="none" stroke="#AB7B4E" stroke-width="11.5" stroke-linejoin="round"/>
         <ellipse cx="-45" cy="-35" rx="6" ry="3.5" transform="rotate(-20 -45 -35)" fill="#AB7B4E"/>
@@ -451,7 +451,7 @@ const MOBILE_MOTIFS = {
     </g>
   `,
   chineseFood: `
-    <g opacity="0.50">
+    <g opacity="0.68">
       <g transform="translate(95, 625) scale(0.66)">
         <polygon points="-240,-135 -232,-147 215,125 211,131" fill="#B08358"/>
         <polygon points="-240,-135 -232,-147 -135,-88 -142,-77" fill="#825B38"/>
@@ -496,7 +496,8 @@ let currentBgRenderKey = null;
 let activeBgSlot = 'A';
 
 function isMobileViewport() {
-  return window.innerWidth <= 768;
+  const w = Math.min(window.innerWidth || 9999, document.documentElement.clientWidth || 9999);
+  return w < 960;
 }
 
 function updateCategoryBackground(categoryId) {
@@ -518,7 +519,7 @@ function updateCategoryBackground(categoryId) {
   const viewBox = mobile ? '0 0 430 900' : '0 0 1440 900';
 
   nextSlot.innerHTML = `
-    <svg class="bg-art-scene" viewBox="${viewBox}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <svg class="bg-art-scene" width="100%" height="100%" viewBox="${viewBox}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
       ${bgMap[targetCat]}
     </svg>
   `;
@@ -581,6 +582,10 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', () => {
   syncScrollCategoryBackground();
 }, { passive: true });
+
+window.addEventListener('load', () => {
+  syncScrollCategoryBackground();
+});
 
 let bcvRate = null;
 let bcvSourceLabel = 'Consultando API oficial...';
@@ -920,34 +925,6 @@ const cartModal = document.getElementById('cartModal');
 document.getElementById('mobileBar').addEventListener('click', () => cartModal.classList.add('open'));
 document.getElementById('closeCartModalBtn').addEventListener('click', () => cartModal.classList.remove('open'));
 cartModal.addEventListener('click', (e) => { if (e.target === cartModal) cartModal.classList.remove('open'); });
-
-const rateModal = document.getElementById('rateModal');
-const manualRateInput = document.getElementById('manualRateInput');
-
-document.getElementById('openRateModalBtn').addEventListener('click', () => {
-  manualRateInput.value = bcvRate ? bcvRate.toFixed(2) : '';
-  rateModal.classList.add('open');
-});
-document.getElementById('closeRateModalBtn').addEventListener('click', () => rateModal.classList.remove('open'));
-rateModal.addEventListener('click', (e) => { if (e.target === rateModal) rateModal.classList.remove('open'); });
-
-document.getElementById('saveManualRateBtn').addEventListener('click', () => {
-  const val = parseFloat(manualRateInput.value);
-  if (val && val > 0) {
-    bcvRate = val;
-    bcvStatus = 'manual';
-    bcvSourceLabel = 'Tasa manual aplicada';
-    localStorage.setItem('cf_last_bcv_rate', String(bcvRate));
-    updateBcvBadgeUI();
-    renderAll();
-    rateModal.classList.remove('open');
-  }
-});
-
-document.getElementById('syncBcvBtn').addEventListener('click', () => {
-  rateModal.classList.remove('open');
-  fetchBcvRate();
-});
 
 renderAll();
 fetchBcvRate();

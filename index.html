@@ -10,15 +10,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-cream: #F7F4EB;
-      --bg-card: #FDFBF5;
-      --bg-pill: #EFECE1;
+      --bg-cream: #F5F1E7;
+      --bg-card: rgba(253, 251, 245, 0.82);
+      --bg-card-solid: #FDFBF5;
+      --bg-pill: #ECE6D8;
       --espresso: #33261D;
       --espresso-soft: #5C493C;
       --espresso-muted: #8A7768;
       --terracotta: #A67B5B;
       --terracotta-dark: #8C6244;
-      --border-line: rgba(51, 38, 29, 0.14);
+      --art-tan: #A8784C;
+      --art-brown: #543A2E;
+      --border-line: rgba(51, 38, 29, 0.15);
       --border-strong: rgba(51, 38, 29, 0.35);
       --shadow-sm: 0 2px 8px rgba(51, 38, 29, 0.05);
       --shadow-md: 0 8px 24px rgba(51, 38, 29, 0.09);
@@ -29,13 +32,44 @@
 
     body {
       background-color: var(--bg-cream);
-      background-image: radial-gradient(rgba(51, 38, 29, 0.04) 1px, transparent 0);
-      background-size: 20px 20px;
       color: var(--espresso);
       font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
       line-height: 1.45;
       padding-bottom: 110px;
       -webkit-font-smoothing: antialiased;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    .category-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-art-slot {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+      will-change: opacity;
+    }
+
+    .bg-art-slot.active {
+      opacity: 1;
+    }
+
+    .bg-art-slot svg.bg-art-scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    header, main, .mobile-bar, .modal-backdrop {
+      position: relative;
+      z-index: 1;
     }
 
     .brand-logo { display: inline-flex; flex-direction: column; align-items: center; line-height: 0.9; user-select: none; }
@@ -43,7 +77,7 @@
     .brand-logo .sans { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.35rem; letter-spacing: -0.03em; color: var(--espresso); margin-top: -2px; }
 
     header {
-      background-color: rgba(247, 244, 235, 0.95);
+      background-color: rgba(245, 241, 231, 0.9);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border-line);
@@ -67,7 +101,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--bg-card);
+      background: var(--bg-card-solid);
       border: 1px solid var(--border-line);
       border-radius: 999px;
       padding: 6px 12px;
@@ -100,7 +134,7 @@
     .search-box { flex: 1 1 260px; max-width: 380px; position: relative; }
     .search-box input {
       width: 100%;
-      background: var(--bg-card);
+      background: var(--bg-card-solid);
       border: 1px solid var(--border-line);
       border-radius: 999px;
       padding: 9px 36px 9px 38px;
@@ -136,6 +170,7 @@
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     .cat-pill.active { background: var(--espresso); color: var(--bg-cream); }
 
@@ -166,6 +201,8 @@
 
     .item-card {
       background: var(--bg-card);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
       border: 1px solid var(--border-line);
       border-radius: 14px;
       padding: 13px 14px;
@@ -175,7 +212,7 @@
       gap: 10px;
       box-shadow: var(--shadow-sm);
     }
-    .item-card.in-cart { border-color: var(--terracotta); background: #FFFDF8; }
+    .item-card.in-cart { border-color: var(--terracotta); background: rgba(255, 253, 248, 0.92); }
 
     .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .item-name { font-weight: 700; font-size: 0.96rem; color: var(--espresso); }
@@ -217,12 +254,23 @@
 
     .qty-stepper { display: inline-flex; align-items: center; gap: 8px; background: var(--bg-pill); border-radius: 999px; padding: 3px 6px; }
     .qty-btn { width: 24px; height: 24px; border-radius: 50%; border: none; background: var(--espresso); color: var(--bg-cream); font-weight: 700; font-size: 0.95rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-    .qty-btn.minus { background: var(--bg-card); color: var(--espresso); border: 1px solid var(--border-line); }
+    .qty-btn.minus { background: var(--bg-card-solid); color: var(--espresso); border: 1px solid var(--border-line); }
     .qty-val { font-weight: 800; font-size: 0.86rem; min-width: 16px; text-align: center; }
 
     .calc-sidebar { display: none; }
     @media (min-width: 960px) {
-      .calc-sidebar { display: block; position: sticky; top: 132px; background: var(--bg-card); border: 1px solid var(--border-line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow-md); }
+      .calc-sidebar {
+        display: block;
+        position: sticky;
+        top: 132px;
+        background: rgba(253, 251, 245, 0.9);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        border: 1px solid var(--border-line);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: var(--shadow-md);
+      }
     }
 
     .calc-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1.5px solid var(--border-strong); margin-bottom: 12px; }
@@ -274,7 +322,7 @@
     .modal-backdrop.open { display: flex; }
     @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
 
-    .modal-sheet { background: var(--bg-card); width: 100%; max-width: 480px; border-radius: 22px 22px 0 0; padding: 20px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); }
+    .modal-sheet { background: var(--bg-card-solid); width: 100%; max-width: 480px; border-radius: 22px 22px 0 0; padding: 20px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); }
     @media (min-width: 600px) { .modal-sheet { border-radius: 20px; } }
 
     .rate-modal-body { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
@@ -285,7 +333,12 @@
     .empty-search-msg { text-align: center; padding: 40px 16px; color: var(--espresso-muted); background: var(--bg-card); border-radius: 14px; border: 1px dashed var(--border-line); }
   </style>
 </head>
-<body>
+<body data-category="all">
+  <div class="category-bg-layer" id="categoryBgLayer" aria-hidden="true">
+    <div class="bg-art-slot active" id="bgSlotA"></div>
+    <div class="bg-art-slot" id="bgSlotB"></div>
+  </div>
+
   <header>
     <div class="header-top">
       <div class="brand-logo" aria-label="Coffee factory">
@@ -378,6 +431,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>

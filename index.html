@@ -41,10 +41,14 @@
       min-height: 100vh;
     }
 
-    /* Capa fija para ilustraciones dinámicas sin desplazamiento ni superposición */
+    /* Capa fija con dimensiones explícitas para navegadores móviles y escritorio */
     .category-bg-layer {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
@@ -52,7 +56,10 @@
 
     .bg-art-slot {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       opacity: 0;
       transition: opacity 0.45s ease;
       will-change: opacity;
@@ -215,6 +222,16 @@
     }
     .item-card.in-cart { border-color: var(--terracotta); background: rgba(255, 253, 248, 0.92); }
 
+    /* Mayor translucidez en teléfono para dejar ver las ilustraciones detrás de las tarjetas */
+    @media (max-width: 959px) {
+      .item-card {
+        background: rgba(253, 251, 245, 0.62);
+      }
+      .item-card.in-cart {
+        background: rgba(255, 253, 248, 0.82);
+      }
+    }
+
     .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .item-name { font-weight: 700; font-size: 0.96rem; color: var(--espresso); }
     .item-cn { display: block; font-size: 0.78rem; font-weight: 500; color: var(--espresso-muted); margin-top: 1px; }
@@ -335,7 +352,6 @@
   </style>
 </head>
 <body data-category="all">
-  <!-- Fondo ilustrado fijo con doble capa para transición fluida al hacer scroll -->
   <div class="category-bg-layer" id="categoryBgLayer" aria-hidden="true">
     <div class="bg-art-slot active" id="bgSlotA"></div>
     <div class="bg-art-slot" id="bgSlotB"></div>
@@ -354,7 +370,6 @@
           <span class="bcv-label" id="bcvRateText">Tasa BCV: Cargando...</span>
           <span class="bcv-sub" id="bcvSourceText">Consultando API oficial...</span>
         </div>
-        <button class="bcv-edit-btn" id="openRateModalBtn" title="Editar tasa manualmente">✎</button>
       </div>
 
       <div class="search-box">
@@ -414,25 +429,8 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="rateModal">
-    <div class="modal-sheet">
-      <div class="calc-header">
-        <h2 class="calc-title">Ajustar tasa Bs. / USD</h2>
-        <button id="closeRateModalBtn" style="background:var(--bg-pill); border:none; width:30px; height:30px; border-radius:50%; font-weight:700; cursor:pointer;">✕</button>
-      </div>
-      <div class="rate-modal-body">
-        <p style="font-size:0.84rem; color:var(--espresso-soft);">
-          Ingresa una tasa manual en Bolívares o vuelve a sincronizar con la API oficial del BCV.
-        </p>
-        <input type="number" step="0.01" min="0.01" id="manualRateInput" class="rate-input" placeholder="Ej. 54.80" />
-        <div class="modal-btn-row">
-          <button class="btn-secondary" id="syncBcvBtn">Sincronizar BCV</button>
-          <button class="btn-primary" id="saveManualRateBtn">Aplicar tasa</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <script src="./app.js?v=9"></script>
+
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

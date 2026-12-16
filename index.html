@@ -41,6 +41,7 @@
       min-height: 100vh;
     }
 
+    /* Capa fija para ilustraciones dinámicas sin desplazamiento ni superposición */
     .category-bg-layer {
       position: fixed;
       inset: 0;
@@ -334,6 +335,7 @@
   </style>
 </head>
 <body data-category="all">
+  <!-- Fondo ilustrado fijo con doble capa para transición fluida al hacer scroll -->
   <div class="category-bg-layer" id="categoryBgLayer" aria-hidden="true">
     <div class="bg-art-slot active" id="bgSlotA"></div>
     <div class="bg-art-slot" id="bgSlotB"></div>
@@ -431,6 +433,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

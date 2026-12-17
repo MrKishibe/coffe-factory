@@ -705,13 +705,7 @@ function updateBcvBadgeUI() {
   const rateText = document.getElementById("bcvRateText");
   const sourceText = document.getElementById("bcvSourceText");
 
-  dot.className =
-    "bcv-dot" +
-    (bcvStatus === "online"
-      ? " online"
-      : bcvStatus === "manual"
-        ? " manual"
-        : "");
+  dot.className = "bcv-dot" + (bcvStatus === "online" ? " online" : "");
 
   if (bcvRate && bcvRate > 0) {
     rateText.textContent =
@@ -770,16 +764,10 @@ async function fetchBcvRate() {
     } catch (e) {}
   }
 
-  const cached = Number(localStorage.getItem("cf_last_bcv_rate"));
-  if (cached > 0) {
-    bcvRate = cached;
-    bcvStatus = "manual";
-    bcvSourceLabel = "Última tasa guardada (toca ✎ para editar)";
-  } else {
-    bcvRate = null;
-    bcvStatus = "error";
-    bcvSourceLabel = "Toca ✎ para ingresar tasa manual";
-  }
+  localStorage.removeItem("cf_last_bcv_rate");
+  bcvRate = null;
+  bcvStatus = "error";
+  bcvSourceLabel = "No disponible (error al consultar API)";
   updateBcvBadgeUI();
   renderAll();
 }
@@ -1052,13 +1040,13 @@ function buildCartHTML() {
   html +=
     '<div class="total-rate-note">' +
     (bcvRate
-      ? "Calculado a tasa Bs. " +
+      ? "Calculado a tasa BCV Bs. " +
         bcvRate.toLocaleString("es-VE", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         }) +
         " / USD"
-      : "Configura una tasa BCV para ver el total en Bs.") +
+      : "Esperando tasa de la API oficial BCV para calcular en Bs.") +
     "</div>";
   html += "</div>";
   return html;
@@ -1167,58 +1155,6 @@ document
 cartModal.addEventListener("click", (e) => {
   if (e.target === cartModal) cartModal.classList.remove("open");
 });
-
-// --- Configuración manual de tasa BCV ---
-const rateModal = document.getElementById("rateModal");
-const manualRateInput = document.getElementById("manualRateInput");
-const bcvEditBtn = document.getElementById("bcvEditBtn");
-const closeRateModalBtn = document.getElementById("closeRateModalBtn");
-const saveManualRateBtn = document.getElementById("saveManualRateBtn");
-const resetApiRateBtn = document.getElementById("resetApiRateBtn");
-
-function openRateModal() {
-  if (!rateModal || !manualRateInput) return;
-  manualRateInput.value = bcvRate && bcvRate > 0 ? String(bcvRate) : "";
-  rateModal.classList.add("open");
-  manualRateInput.focus();
-}
-
-function closeRateModal() {
-  if (rateModal) rateModal.classList.remove("open");
-}
-
-if (bcvEditBtn) bcvEditBtn.addEventListener("click", openRateModal);
-if (closeRateModalBtn)
-  closeRateModalBtn.addEventListener("click", closeRateModal);
-if (rateModal) {
-  rateModal.addEventListener("click", (e) => {
-    if (e.target === rateModal) closeRateModal();
-  });
-}
-
-if (saveManualRateBtn) {
-  saveManualRateBtn.addEventListener("click", () => {
-    const parsed = Number(String(manualRateInput.value).replace(",", "."));
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-      manualRateInput.focus();
-      return;
-    }
-    bcvRate = parsed;
-    bcvStatus = "manual";
-    bcvSourceLabel = "Tasa manual configurada";
-    localStorage.setItem("cf_last_bcv_rate", String(bcvRate));
-    updateBcvBadgeUI();
-    renderAll();
-    closeRateModal();
-  });
-}
-
-if (resetApiRateBtn) {
-  resetApiRateBtn.addEventListener("click", () => {
-    closeRateModal();
-    fetchBcvRate();
-  });
-}
 
 renderAll();
 fetchBcvRate();

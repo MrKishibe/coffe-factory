@@ -988,15 +988,6 @@
         <div class="bcv-badge">
           <span class="bcv-dot" id="bcvDot"></span>
           <div class="bcv-info">
-            <button
-              type="button"
-              class="bcv-edit-btn"
-              id="bcvEditBtn"
-              title="Configurar tasa BCV manualmente"
-              aria-label="Configurar tasa BCV manualmente"
-            >
-              ✎
-            </button>
             <span class="bcv-label" id="bcvRateText"
               >Tasa BCV: Cargando...</span
             >
@@ -1103,38 +1094,6 @@
           </div>
         </div>
         <div class="modal-scroll-body" id="mobileCartContent"></div>
-      </div>
-    </div>
-
-    <div class="modal-backdrop" id="rateModal">
-      <div class="modal-sheet">
-        <div class="calc-header">
-          <h2 class="calc-title">Tasa de cambio (Bs. / USD)</h2>
-          <button type="button" class="modal-close-btn" id="closeRateModalBtn">
-            ✕
-          </button>
-        </div>
-        <div class="rate-modal-body">
-          <label for="manualRateInput" class="rate-input-label">
-            Ingresa la tasa en Bolívares por $1:
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            min="0.01"
-            class="rate-input"
-            id="manualRateInput"
-            placeholder="Ej: 52.50"
-          />
-          <div class="modal-btn-row">
-            <button type="button" class="btn-secondary" id="resetApiRateBtn">
-              Consultar API
-            </button>
-            <button type="button" class="btn-primary" id="saveManualRateBtn">
-              Guardar tasa
-            </button>
-          </div>
-        </div>
       </div>
     </div>
 

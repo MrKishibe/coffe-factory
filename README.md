@@ -1,51 +1,96 @@
-# Coffee factory — Menú Digital & Calculadora USD / BCV
+# Coffee factory — versión PHP (MVC + MySQL)
 
-Aplicación web ligera y responsiva para explorar el menú de **Coffee factory** y calcular el consumo total en **Dólares (USD)** y **Bolívares (Bs.)** utilizando la tasa oficial del BCV consultada automáticamente desde APIs.
+Aplicación web para explorar el menú de **Coffee factory** y calcular el consumo total en **USD** y **Bolívares** con la tasa oficial del BCV. Toda la lógica (datos, filtros, carrito, usuarios y tasa de cambio) se ejecuta en **PHP** con arquitectura **MVC**.
 
-## Características principales
+> La estructura de carpetas y los nombres de archivos siguen la misma lógica del proyecto **Idealo**: `config/`, `src/controllers`, `src/models`, `src/helpers`, `src/view`, `assets/`, `composer.json` y un `FrontController.php` como punto de entrada.
 
-- **Catálogo interactivo por categorías:** Café, Café Frío, Infusiones, Bebidas Frías, Bubble Tea (con sus nombres en chino), Desayunos, Entradas y Comida China.
-- **Soporte para variantes:** Selección rápida de presentaciones y rellenos (por ejemplo: Arepas, Empanadas, Sandwich Deli, Ensalada César, Raviolis y Pollo broster).
-- **Búsqueda en tiempo real:** Filtra platillos por nombre, nombre en chino, descripción o variante al instante.
-- **Conteo dinámico por sección:** Cada categoría muestra la cantidad de opciones disponibles según el filtro o la búsqueda activa.
-- **Calculadora de consumo (USD / Bs.):**
-  - Barra lateral fija (`sticky`) en escritorio y barra inferior desplegable con modal en móvil.
-  - Conteo total de ítems (`1 ítem`, `2 ítems`, etc.) visible en el encabezado de la calculadora.
-  - Desglose por producto, ajuste de cantidades (`+` / `−`) y botón para limpiar el pedido.
-- **Tasa de cambio BCV (solo API):**
-  - Consulta automática a APIs públicas (`ve.dolarapi.com` y respaldo en `pydolarve.org`).
-  - Sin edición manual en la interfaz para evitar modificaciones no autorizadas del precio de referencia en el local.
-- **Identidad visual adaptable:**
-  - Paleta cálida original del local: `#F5F1E7` (crema), `#33261D` (espresso) y `#A67B5B` (terracota).
-  - Ilustraciones vectoriales SVG de fondo que cambian dinámicamente según la categoría visible al hacer scroll o filtrar.
+## Cambios principales
 
-## Estructura del proyecto
+- El menú ya no está escrito en JavaScript: las 8 categorías, **90 platillos y 14 variantes** se guardan en MySQL.
+- Los usuarios se registran, inician sesión y se guardan en la tabla `users` (contraseñas con `password_hash`).
+- Carrito y filtros se manejan en el servidor (sesiones + formularios PHP).
+- La tasa BCV se consulta desde PHP, se guarda en `exchange_rates` y se reutiliza 15 minutos.
+- Panel de administración para crear/editar/eliminar platillos y gestionar roles de usuarios.
+- `menu.txt` contiene todos los platillos por categoría con sus precios en USD.
+
+## Estructura
 
 ```text
-.
-├── .nojekyll     # Configuración para despliegue directo en GitHub Pages
-├── index.html    # Estructura HTML, estilos CSS y modales (sin estilos en línea)
-├── app.js        # Datos del menú, SVG por categoría, lógica de carrito y tasa BCV
-└── README.md     # Documentación del proyecto
-
+coffe-factory/
+├── index.php                       # Sesión + autoload + FrontController (igual que Idealo)
+├── composer.json                   # Autoload PSR-4: CoffeeFactory\ -> src/, config/
+├── vendor/autoload.php             # Generado por composer dump-autoload
+├── .htaccess
+├── config/
+│   ├── app.php                     # Zona horaria, TTL de la tasa BCV, timeout HTTP
+│   ├── database.php                # namespace CoffeeFactory\Config — class Database
+│   └── coffe_factory.sql           # Esquema + datos iniciales (IMPORTAR)
+├── src/
+│   ├── controllers/                # FrontController.php, HomeController.php,
+│   │                               # AuthController.php, CarritoController.php,
+│   │                               # ProductoController.php, UsuarioController.php
+│   ├── models/                     # ModeloBase.php + *Model.php
+│   ├── helpers/                    # helpers.php, Session.php, View.php
+│   └── view/                       # layouts/, auth/, home/, producto/, usuario/, partials/
+├── assets/
+│   ├── css/{style.css,app.css}     # Diseño original + ajustes PHP
+│   └── js/app.js                   # Solo fondos animados y búsqueda instantánea
+├── menu.txt                        # Listado de platillos y precios por categoría
+└── README.md
 ```
 
-## Mejoras aplicadas
+## Instalación (XAMPP)
 
-1. **Detalles técnicos:**
-   - Se activó el botón `✎` y el modal `#rateModal` para configurar y persistir la tasa BCV manual.
-   - Se reemplazaron los estilos en línea (`style="..."`) de la barra móvil y los modales por clases CSS reutilizables (`.is-hidden`, `.modal-close-btn`, `.modal-header-actions`, etc.).
-2. **Refinamientos estéticos:**
-   - Mayor espaciado interno en las tarjetas (`.item-card`) y efectos `hover` sutiles.
-   - Etiqueta estilizada en terracota suave para los nombres en chino de **Bubble Tea** (`.item-cn`).
-   - Píldoras de categoría, variantes y botón `+ Agregar` con transiciones táctiles.
-   - Encabezado optimizado en pantallas móviles para evitar compresión entre logo, badge BCV y buscador.
-   - Contadores de opciones por categoría (`.section-count`) y de artículos totales en la calculadora (`.calc-count-pill`).
-   - Caja de totales agrupada con mejor contraste en escritorio y móvil.
+1. Inicia **Apache** y **MySQL** en XAMPP.
+2. Abre `phpMyAdmin` → selecciona la pestaña **SQL** y pega el contenido de `config/coffe_factory.sql`, o ejecuta:
 
-## Uso y despliegue
+   ```bash
+   mysql -u root < config/coffe_factory.sql
+   ```
 
-No requiere compilación ni dependencias externas (más allá de las fuentes de Google Fonts y las APIs de tasa BCV):
+   > El script crea la base `coffe_factory` y **recrea las tablas** (borra datos anteriores).
 
-1. Abre `index.html` directamente en tu navegador o sírvelo con un servidor local (por ejemplo, Live Server).
-2. Si publicas actualizaciones en **GitHub Pages**, actualiza el parámetro de versión del script en `index.html` (por ejemplo, de `./app.js?v=10` a `./app.js?v=11`) para evitar problemas de caché en los navegadores.
+3. Si tu MySQL usa otra contraseña, edita `config/database.php` (igual que en Idealo, ahí están las credenciales).
+4. Si moviste el proyecto de carpeta, regenera el autoload:
+
+   ```bash
+   composer dump-autoload
+   ```
+
+5. Visita:
+
+   ```text
+   http://localhost/coffe factory/coffe-factory/
+   ```
+
+   (La carpeta contiene espacios; las URLs se calculan automáticamente.)
+
+## Cuentas de ejemplo
+
+| Rol      | Correo                        | Contraseña  |
+| -------- | ----------------------------- | ----------- |
+| admin    | `admin@coffe_factory.local`   | `admin123`  |
+| cliente  | `cliente@coffe_factory.local` | `cliente123`|
+
+También puedes registrar nuevas cuentas desde **Crear cuenta**. Si ya cambiaste el correo del administrador en tu base de datos, ingresa con ese correo.
+
+## Rutas principales
+
+El enrutador acepta `?r=...` (o `?url=...`, y también `?controller=...&action=...` como en Idealo).
+
+| Ruta | Descripción |
+| ---- | ----------- |
+| `index.php?r=home` | Menú completo |
+| `index.php?r=home&cat=bubble-tea` | Filtrar por categoría |
+| `index.php?r=home&q=matcha` | Buscar platillos |
+| `index.php?r=carrito/add` | Agregar al carrito (POST) |
+| `index.php?r=carrito/update` / `carrito/clear` | Ajustar o limpiar carrito (POST) |
+| `index.php?r=auth/login` / `auth/register` | Autenticación |
+| `index.php?r=producto/listar` | ABM de platillos (admin) |
+| `index.php?r=usuario/listar` | Gestión de usuarios (admin) |
+
+## Notas
+
+- Los precios en Bolívares se calculan con la última tasa obtenida de `ve.dolarapi.com` o `pydolarve.org`; si falla la conexión se usa la última tasa guardada.
+- Los formularios incluyen token CSRF y todas las acciones sensibles se validan en el servidor.
+- `assets/js/app.js` es solo una mejora progresiva: sin él, la aplicación sigue funcionando (los filtros, variantes y carrito usan formularios y enlaces PHP).

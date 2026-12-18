@@ -1,0 +1,14 @@
+{
+    "name": "coffe-factory/menu",
+    "description": "Menú y calculadora de Coffee factory (MVC + MySQL)",
+    "type": "project",
+    "license": "mit",
+    "autoload": {
+        "psr-4": {
+            "CoffeeFactory\\Controllers\\": "src/controllers/",
+            "CoffeeFactory\\Models\\": "src/models/",
+            "CoffeeFactory\\Helpers\\": "src/helpers/",
+            "CoffeeFactory\\Config\\": "config/"
+        }
+    }
+}

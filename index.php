@@ -1,0 +1,29 @@
+<?php
+/**
+ * Punto de entrada único ( igual que en Idealo: sesión + autoload + FrontController ).
+ */
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/src/helpers/helpers.php';
+
+mb_internal_encoding('UTF-8');
+date_default_timezone_set(config('app')['timezone']);
+
+try {
+    $frontController = new CoffeeFactory\Controllers\FrontController();
+} catch (Throwable $exception) {
+    http_response_code(500);
+    echo '<!doctype html><html lang="es"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<title>Error de la aplicación</title>'
+        . '<link rel="stylesheet" href="' . e(asset('css/style.css')) . '">'
+        . '<link rel="stylesheet" href="' . e(asset('css/app.css')) . '">'
+        . '</head><body><div class="auth-card"><h1 class="page-title">Error de la aplicación</h1>'
+        . '<p class="page-subtitle">' . e($exception->getMessage()) . '</p>'
+        . '<a class="btn btn-primary" href="' . e(url('r=home')) . '">Volver al menú</a>'
+        . '</div></body></html>';
+}

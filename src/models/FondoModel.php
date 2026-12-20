@@ -2,35 +2,32 @@
 
 namespace CoffeeFactory\Models;
 
-/**
- * Ilustraciones SVG por categoría (los SVG viven en src/view/partials/backgrounds.php).
- */
+/** Ilustraciones SVG por categoría (src/view/partials/backgrounds.php). */
 class FondoModel
 {
-    private static $data = null;
+    private static $datos = null;
 
-    private static function data(): array
+    private static function datos(): array
     {
-        if (self::$data === null) {
-            self::$data = require dirname(__DIR__) . '/view/partials/backgrounds.php';
+        if (self::$datos === null) {
+            self::$datos = require dirname(__DIR__) . '/view/partials/backgrounds.php';
         }
-        return self::$data;
+        return self::$datos;
     }
 
-    public static function scene(string $categoryId, bool $mobile = false): string
+    public static function escena(string $idcategoria, bool $movil = false): string
     {
-        $data = self::data();
-        $view = $mobile ? 'mobile' : 'desktop';
-        $keys = $data['backgrounds'][$view][$categoryId]
-            ?? $data['backgrounds'][$view]['cafe-caliente']
+        $datos = self::datos();
+        $vista = $movil ? 'mobile' : 'desktop';
+        $claves = $datos['backgrounds'][$vista][$idcategoria]
+            ?? $datos['backgrounds'][$vista]['1']
             ?? [];
-        $motifs = $data['motifs'][$view];
+        $motivos = $datos['motifs'][$vista];
 
         $svg = '';
-        foreach ($keys as $key) {
-            $svg .= $motifs[$key] ?? '';
+        foreach ($claves as $clave) {
+            $svg .= $motivos[$clave] ?? '';
         }
         return $svg;
     }
 }
-

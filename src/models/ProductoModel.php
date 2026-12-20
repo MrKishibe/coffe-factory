@@ -4,160 +4,158 @@ namespace CoffeeFactory\Models;
 
 class ProductoModel extends ModeloBase
 {
-    /** Devuelve las categorías con sus productos (y variantes) ya filtrados. */
-    public static function grouped(string $categoryId = 'all', string $query = ''): array
+    /** Categorías con sus productos y variantes, ya filtrados. */
+    public static function agrupados(int $idcategoria = 0, string $buscar = ''): array
     {
-        $where = ['p.is_active = 1'];
-        $params = [];
+        $condiciones = ['p.estatus = 1'];
+        $parametros = [];
 
-        if ($categoryId !== '' && $categoryId !== 'all') {
-            $where[] = 'p.category_id = :cat';
-            $params[':cat'] = $categoryId;
+        if ($idcategoria > 0) {
+            $condiciones[] = 'p.idcategoria = :categoria';
+            $parametros[':categoria'] = $idcategoria;
         }
 
-        if ($query !== '') {
-            $where[] = "(p.name LIKE :q1
-                OR COALESCE(p.name_cn, '') LIKE :q2
-                OR COALESCE(p.description, '') LIKE :q3
+        if ($buscar !== '') {
+            $condiciones[] = "(p.nombre LIKE :b1
+                OR COALESCE(p.nombrechino, '') LIKE :b2
+                OR COALESCE(p.descripcion, '') LIKE :b3
                 OR EXISTS (
-                    SELECT 1 FROM product_variants pv2
-                    WHERE pv2.product_id = p.id AND pv2.label LIKE :q4
+                    SELECT 1 FROM producto_variante pv2
+                    WHERE pv2.idproducto = p.idproducto AND pv2.nombre LIKE :b4
                 ))";
-            $like = '%' . $query . '%';
-            $params[':q1'] = $like;
-            $params[':q2'] = $like;
-            $params[':q3'] = $like;
-            $params[':q4'] = $like;
+            $like = '%' . $buscar . '%';
+            $parametros[':b1'] = $like;
+            $parametros[':b2'] = $like;
+            $parametros[':b3'] = $like;
+            $parametros[':b4'] = $like;
         }
 
-        $sql = 'SELECT p.* FROM products p WHERE ' . implode(' AND ', $where)
-            . ' ORDER BY p.position, p.id';
-        $products = static::dbAll($sql, $params);
+        $sql = 'SELECT p.* FROM producto p WHERE ' . implode(' AND ', $condiciones)
+            . ' ORDER BY p.posicion, p.idproducto';
+        $productos = static::consultarTodos($sql, $parametros);
 
-        $variantsByProduct = [];
-        if ($products !== []) {
-            $ids = array_column($products, 'id');
-            $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $rows = static::dbAll(
-                "SELECT * FROM product_variants WHERE product_id IN ($placeholders)
-                 ORDER BY product_id, position, id",
+        $variantesPorProducto = [];
+        if ($productos !== []) {
+            $ids = array_column($productos, 'idproducto');
+            $marcadores = implode(',', array_fill(0, count($ids), '?'));
+            $filas = static::consultarTodos(
+                "SELECT idvariante, idproducto, nombre, precio FROM producto_variante
+                 WHERE estatus = 1 AND idproducto IN ($marcadores)
+                 ORDER BY idproducto, posicion, idvariante",
                 $ids
             );
-            foreach ($rows as $row) {
-                $variantsByProduct[$row['product_id']][] = $row;
+            foreach ($filas as $fila) {
+                $variantesPorProducto[$fila['idproducto']][] = $fila;
             }
         }
 
-        $grouped = [];
-        foreach (CategoriaModel::all() as $category) {
+        $agrupados = [];
+        foreach (CategoriaModel::todos() as $categoria) {
+            if ($categoria['estatus'] != 1) {
+                continue;
+            }
             $items = [];
-            foreach ($products as $product) {
-                if ($product['category_id'] === $category['id']) {
-                    $product['variants'] = $variantsByProduct[$product['id']] ?? [];
-                    $items[] = $product;
+            foreach ($productos as $producto) {
+                if ((int) $producto['idcategoria'] === (int) $categoria['idcategoria']) {
+                    $producto['variantes'] = $variantesPorProducto[$producto['idproducto']] ?? [];
+                    $items[] = $producto;
                 }
             }
             if ($items !== []) {
-                $category['items'] = $items;
-                $grouped[] = $category;
+                $categoria['items'] = $items;
+                $agrupados[] = $categoria;
             }
         }
 
-        return $grouped;
+        return $agrupados;
     }
 
-    public static function find(int $id): ?array
+    public static function buscar(int $idproducto): ?array
     {
-        return static::dbOne('SELECT * FROM products WHERE id = ?', [$id]);
+        return static::consultarUno('SELECT * FROM producto WHERE idproducto = ?', [$idproducto]);
     }
 
-    public static function findBySlug(string $slug): ?array
+    public static function variantes(int $idproducto): array
     {
-        return static::dbOne('SELECT * FROM products WHERE slug = ? AND is_active = 1', [$slug]);
-    }
-
-    public static function variants(int $productId): array
-    {
-        return static::dbAll(
-            'SELECT * FROM product_variants WHERE product_id = ? ORDER BY position, id',
-            [$productId]
+        return static::consultarTodos(
+            'SELECT * FROM producto_variante WHERE estatus = 1 AND idproducto = ? ORDER BY posicion, idvariante',
+            [$idproducto]
         );
     }
 
-    public static function allForAdmin(): array
+    public static function todosParaAdmin(): array
     {
-        return static::dbAll(
-            "SELECT p.*, c.title AS category_title,
-                    (SELECT COUNT(*) FROM product_variants v WHERE v.product_id = p.id) AS variant_count
-             FROM products p
-             INNER JOIN categories c ON c.id = p.category_id
-             ORDER BY c.position, p.position, p.id"
+        return static::consultarTodos(
+            "SELECT p.*, c.nombrecategoria,
+                    (SELECT COUNT(*) FROM producto_variante v WHERE v.idproducto = p.idproducto) AS total_variantes
+             FROM producto p
+             INNER JOIN categoria c ON c.idcategoria = p.idcategoria
+             ORDER BY c.posicion, p.posicion, p.idproducto"
         );
     }
 
-    public static function save(array $data): int
+    public static function guardar(array $datos): int
     {
-        $id = (int) ($data['id'] ?? 0);
-        $position = (int) ($data['position'] ?? 0);
+        $idproducto = (int) ($datos['idproducto'] ?? 0);
+        $posicion = (int) ($datos['posicion'] ?? 0);
+        $nombrechino = ($datos['nombrechino'] ?? '') !== '' ? $datos['nombrechino'] : null;
+        $descripcion = ($datos['descripcion'] ?? '') !== '' ? $datos['descripcion'] : null;
 
-        if ($id > 0) {
-            static::dbExecute(
-                'UPDATE products SET slug = ?, category_id = ?, name = ?, name_cn = ?,
-                 description = ?, price = ?, is_active = ? WHERE id = ?',
+        if ($idproducto > 0) {
+            static::ejecutar(
+                'UPDATE producto SET idcategoria = ?, nombre = ?, nombrechino = ?, descripcion = ?,
+                 precio = ?, estatus = ? WHERE idproducto = ?',
                 [
-                    $data['slug'],
-                    $data['category_id'],
-                    $data['name'],
-                    $data['name_cn'] !== '' ? $data['name_cn'] : null,
-                    $data['description'] !== '' ? $data['description'] : null,
-                    $data['price'],
-                    $data['is_active'],
-                    $id,
+                    $datos['idcategoria'],
+                    $datos['nombre'],
+                    $nombrechino,
+                    $descripcion,
+                    $datos['precio'],
+                    $datos['estatus'],
+                    $idproducto,
                 ]
             );
-            return $id;
+            return $idproducto;
         }
 
-        if ($position === 0) {
-            $row = static::dbOne(
-                'SELECT COALESCE(MAX(position), -1) + 1 AS next_position FROM products WHERE category_id = ?',
-                [$data['category_id']]
+        if ($posicion === 0) {
+            $fila = static::consultarUno(
+                'SELECT COALESCE(MAX(posicion), -1) + 1 AS siguiente FROM producto WHERE idcategoria = ?',
+                [$datos['idcategoria']]
             );
-            $position = (int) ($row['next_position'] ?? 0);
+            $posicion = (int) ($fila['siguiente'] ?? 0);
         }
 
-        static::dbExecute(
-            'INSERT INTO products (slug, category_id, name, name_cn, description, price, is_active, position)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        static::ejecutar(
+            'INSERT INTO producto (idcategoria, nombre, nombrechino, descripcion, precio, estatus, posicion)
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
             [
-                $data['slug'],
-                $data['category_id'],
-                $data['name'],
-                $data['name_cn'] !== '' ? $data['name_cn'] : null,
-                $data['description'] !== '' ? $data['description'] : null,
-                $data['price'],
-                $data['is_active'],
-                $position,
+                $datos['idcategoria'],
+                $datos['nombre'],
+                $nombrechino,
+                $descripcion,
+                $datos['precio'],
+                $datos['estatus'],
+                $posicion,
             ]
         );
 
-        return (int) static::connection()->lastInsertId();
+        return (int) static::conexion()->lastInsertId();
     }
 
-    public static function saveVariants(int $productId, array $variants): void
+    public static function guardarVariantes(int $idproducto, array $variantes): void
     {
-        static::dbExecute('DELETE FROM product_variants WHERE product_id = ?', [$productId]);
-        foreach ($variants as $index => $variant) {
-            static::dbExecute(
-                'INSERT INTO product_variants (product_id, label, price, position) VALUES (?, ?, ?, ?)',
-                [$productId, $variant['label'], $variant['price'], $index]
+        static::ejecutar('DELETE FROM producto_variante WHERE idproducto = ?', [$idproducto]);
+        foreach ($variantes as $indice => $variante) {
+            static::ejecutar(
+                'INSERT INTO producto_variante (idproducto, nombre, precio, posicion) VALUES (?, ?, ?, ?)',
+                [$idproducto, $variante['nombre'], $variante['precio'], $indice]
             );
         }
     }
 
-    public static function delete(int $id): void
+    public static function eliminar(int $idproducto): void
     {
-        static::dbExecute('DELETE FROM products WHERE id = ?', [$id]);
+        static::ejecutar('DELETE FROM producto WHERE idproducto = ?', [$idproducto]);
     }
 }
-

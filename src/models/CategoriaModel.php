@@ -4,19 +4,18 @@ namespace CoffeeFactory\Models;
 
 class CategoriaModel extends ModeloBase
 {
-    public static function all(): array
+    public static function todos(): array
     {
-        return static::dbAll('SELECT * FROM categories ORDER BY position, id');
+        return static::consultarTodos('SELECT * FROM categoria ORDER BY posicion, idcategoria');
     }
 
-    public static function find(string $id): ?array
+    public static function buscar(int $idcategoria): ?array
     {
-        return static::dbOne('SELECT * FROM categories WHERE id = ?', [$id]);
+        return static::consultarUno('SELECT * FROM categoria WHERE idcategoria = ?', [$idcategoria]);
     }
 
-    public static function exists(string $id): bool
+    public static function existe(int $idcategoria): bool
     {
-        return self::find($id) !== null;
+        return self::existeFila('categoria', 'idcategoria', $idcategoria);
     }
 }
-

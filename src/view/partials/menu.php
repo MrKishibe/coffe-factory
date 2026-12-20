@@ -1,110 +1,98 @@
 <?php
-/** @var array $menu @var array $selectedVariants @var array $cart @var array $rate */
-
-$baseQuery = 'r=home';
-if ($activeCategory !== 'all') {
-    $baseQuery .= '&cat=' . urlencode($activeCategory);
-}
-if ($q !== '') {
-    $baseQuery .= '&q=' . urlencode($q);
-}
-$returnTo = current_query();
+/** @var array $menu */
+/** @var int $categoriaActiva */
+/** @var string $busqueda */
+/** @var array $variantesSeleccionadas */
+$volver = urlActual();
+$soloCategoria = $categoriaActiva > 0;
 ?>
 
-<?php foreach ($menu as $section): ?>
-  <section class="menu-section" id="sec-<?= e($section['id']) ?>" data-cat-id="<?= e($section['id']) ?>">
-    <div class="section-header">
-      <h2 class="section-title"><?= e($section['title']) ?></h2>
-      <div class="double-rule"></div>
-      <span class="section-count">
-        <?= count($section['items']) ?> <?= count($section['items']) === 1 ? 'opción' : 'opciones' ?>
-      </span>
-    </div>
+<div class="menu-meta">
+  <span class="menu-meta-count"><?= esc($resumenMenu ?? '') ?></span>
+  <span class="menu-meta-hint">Toca <strong>+ Agregar</strong> para sumar a tu cuenta</span>
+</div>
 
-    <div class="items-grid">
-      <?php foreach ($section['items'] as $item): ?>
-        <?php
-          $variants = $item['variants'] ?? [];
-          $variantIndex = (int) ($selectedVariants[$item['slug']] ?? 0);
-          if ($variantIndex >= count($variants)) {
-              $variantIndex = 0;
-          }
-          $variant = $variants[$variantIndex] ?? null;
-          $currentPrice = $variant !== null ? (float) $variant['price'] : (float) $item['price'];
-          $key = $variant !== null
-              ? $item['slug'] . '__' . $variant['id']
-              : $item['slug'];
-          $quantity = (int) ($cart[$key]['qty'] ?? 0);
-        ?>
-        <article class="item-card <?= $quantity > 0 ? 'in-cart' : '' ?>">
-          <div>
+<div class="menu-sections" id="menuSections">
+  <?php foreach ($menu as $seccion): ?>
+    <section class="menu-section" id="sec-<?= esc((string) $seccion['idcategoria']) ?>" data-category="<?= esc((string) $seccion['idcategoria']) ?>">
+      <div class="section-head">
+        <span class="section-kicker">Coffee factory</span>
+        <h2 class="section-title"><?= esc($seccion['nombrecategoria']) ?></h2>
+        <span class="section-rule" aria-hidden="true"></span>
+      </div>
+
+      <div class="items-grid">
+        <?php foreach ($seccion['items'] as $item): ?>
+          <?php
+            $variantes = $item['variantes'] ?? [];
+            $indiceSeleccionado = $variantesSeleccionadas[(int) $item['idproducto']] ?? 0;
+            $indiceSeleccionado = max(0, min($indiceSeleccionado, max(0, count($variantes) - 1)));
+            $varianteSeleccionada = $variantes[$indiceSeleccionado] ?? null;
+            $precio = $varianteSeleccionada ? (float) $varianteSeleccionada['precio'] : (float) ($item['precio'] ?? 0);
+            $nombrePrecio = $varianteSeleccionada ? $varianteSeleccionada['nombre'] : ($precio > 0 ? dineroUsd($precio) : 'Precio a confirmar');
+            $clave = (string) $item['idproducto'] . ($varianteSeleccionada ? '__' . $varianteSeleccionada['idvariante'] : '');
+            $enCarrito = isset($carrito[$clave]);
+            $cantidad = $enCarrito ? (int) $carrito[$clave]['cantidad'] : 0;
+            $enlaceBase = 'r=inicio'
+                . ($soloCategoria ? '&categoria=' . $categoriaActiva : '')
+                . ($busqueda !== '' ? '&q=' . urlencode($busqueda) : '');
+          ?>
+          <article class="item-card <?= $enCarrito ? 'in-cart' : '' ?>" data-name="<?= esc(mb_strtolower($item['nombre'] . ' ' . ($item['nombrechino'] ?? '') . ' ' . ($item['descripcion'] ?? ''))) ?>">
             <div class="item-top">
-              <div>
-                <div class="item-name"><?= e($item['name']) ?></div>
-                <?php if ($item['name_cn']): ?>
-                  <span class="item-cn"><?= e($item['name_cn']) ?></span>
+              <h3 class="item-name">
+                <?= esc($item['nombre']) ?>
+                <?php if (!empty($item['nombrechino'])): ?>
+                  <span class="item-name-cn"><?= esc($item['nombrechino']) ?></span>
                 <?php endif; ?>
-                <?php if ($item['description']): ?>
-                  <p class="item-desc"><?= e($item['description']) ?></p>
-                <?php endif; ?>
-              </div>
-              <div class="price-block">
-                <span class="price-usd"><?= e(money_usd($currentPrice)) ?></span>
-                <span class="price-bs"><?= e(money_bs($currentPrice, $rate['rate'])) ?></span>
-              </div>
+              </h3>
+              <span class="item-leader" aria-hidden="true"></span>
+              <span class="item-price"><?= esc(dineroUsd($precio)) ?></span>
             </div>
 
-            <?php if ($variants !== []): ?>
-              <div class="variants-row">
-                <?php foreach ($variants as $index => $option): ?>
-                  <a
-                    class="variant-chip <?= $index === $variantIndex ? 'selected' : '' ?>"
-                    href="<?= e(url($baseQuery . '&v=' . urlencode($item['slug'] . ':' . $index))) ?>"
-                  >
-                    <?= e($option['label']) ?> • <?= e(money_usd($option['price'])) ?>
-                  </a>
-                <?php endforeach; ?>
-              </div>
+            <?php if (!empty($item['descripcion'])): ?>
+              <p class="item-desc"><?= esc($item['descripcion']) ?></p>
             <?php endif; ?>
-          </div>
 
-          <div class="item-actions">
-            <?php if ($quantity > 0): ?>
-              <span class="item-subtotal-hint">Subtotal: <?= e(money_usd($currentPrice * $quantity)) ?></span>
-              <div class="qty-stepper">
-                <form class="inline-form" method="post" action="<?= e(url('r=carrito/update')) ?>">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="key" value="<?= e($key) ?>" />
-                  <input type="hidden" name="delta" value="-1" />
-                  <input type="hidden" name="return_to" value="<?= e($returnTo) ?>" />
-                  <button class="qty-btn minus" type="submit" aria-label="Restar">−</button>
-                </form>
-                <span class="qty-val"><?= $quantity ?></span>
-                <form class="inline-form" method="post" action="<?= e(url('r=carrito/update')) ?>">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="key" value="<?= e($key) ?>" />
-                  <input type="hidden" name="delta" value="1" />
-                  <input type="hidden" name="return_to" value="<?= e($returnTo) ?>" />
-                  <button class="qty-btn" type="submit" aria-label="Sumar">+</button>
-                </form>
-              </div>
-            <?php else: ?>
-              <span class="item-subtotal-hint">
-                <?= $variant !== null ? e($variant['label']) : 'Por unidad' ?>
-              </span>
-              <form class="inline-form" method="post" action="<?= e(url('r=carrito/add')) ?>">
-                <?= csrf_field() ?>
-                <input type="hidden" name="slug" value="<?= e($item['slug']) ?>" />
-                <?php if ($variant !== null): ?>
-                  <input type="hidden" name="variant_id" value="<?= (int) $variant['id'] ?>" />
-                <?php endif; ?>
-                <input type="hidden" name="return_to" value="<?= e($returnTo) ?>" />
-                <button class="add-btn" type="submit">+ Agregar</button>
+            <div class="item-actions">
+              <?php if ($variantes !== []): ?>
+                <div class="variant-chips" aria-label="Variantes de <?= esc($item['nombre']) ?>">
+                  <?php foreach ($variantes as $indice => $variante): ?>
+                    <a
+                      class="variant-chip <?= $indice === $indiceSeleccionado ? 'active' : '' ?>"
+                      href="<?= esc(url($enlaceBase . '&v=' . urlencode($item['idproducto'] . ':' . $indice) . '#sec-' . $seccion['idcategoria'])) ?>"
+                    ><?= esc($variante['nombre']) ?></a>
+                  <?php endforeach; ?>
+                </div>
+                <span class="variant-price" aria-live="polite"><?= esc($nombrePrecio) ?></span>
+              <?php else: ?>
+                <span class="variant-price muted" aria-live="polite"><?= $precio > 0 ? esc(dineroUsd($precio)) : 'Precio a confirmar' ?></span>
+              <?php endif; ?>
+
+              <form class="inline-form add-form" method="post" action="<?= esc(url('r=carrito/agregar')) ?>">
+                <?= campoCsrf() ?>
+                <input type="hidden" name="idproducto" value="<?= (int) $item['idproducto'] ?>" />
+                <input type="hidden" name="idvariante" value="<?= (int) ($varianteSeleccionada['idvariante'] ?? 0) ?>" />
+                <input type="hidden" name="volver" value="<?= esc($volver) ?>" />
+                <button class="btn-add <?= $enCarrito ? 'added' : '' ?>" type="submit">
+                  <span class="btn-add-icon" aria-hidden="true">+</span>
+                  <span class="btn-add-text"><?= $enCarrito ? 'Agregar otra' : 'Agregar' ?></span>
+                  <?php if ($enCarrito): ?>
+                    <span class="btn-add-count"><?= $cantidad ?></span>
+                  <?php endif; ?>
+                </button>
               </form>
-            <?php endif; ?>
-          </div>
-        </article>
-      <?php endforeach; ?>
-    </div>
-  </section>
-<?php endforeach; ?>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endforeach; ?>
+</div>
+
+<?php if ($menu === []): ?>
+  <div class="empty-state visible" id="emptyState">
+    <p class="empty-icon" aria-hidden="true">☕</p>
+    <p class="empty-title">No encontramos ese platillo</p>
+    <p class="empty-text">Prueba con otro nombre o <a class="empty-link" href="<?= esc(url('r=inicio')) ?>">mira todo el menú</a>.</p>
+  </div>
+<?php endif; ?>

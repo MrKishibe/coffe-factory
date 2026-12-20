@@ -2,72 +2,76 @@
 
 namespace CoffeeFactory\Controllers;
 
-use CoffeeFactory\Helpers\Session;
+use CoffeeFactory\Helpers\Sesion;
 use CoffeeFactory\Models\CarritoModel;
 use CoffeeFactory\Models\ProductoModel;
 
 class CarritoController extends ControladorBase
 {
-    public function add(): void
+    public function agregar(): void
     {
-        $this->requireCsrf();
+        $this->exigirCsrf();
 
-        $slug = (string) ($_POST['slug'] ?? '');
-        $product = ProductoModel::findBySlug($slug);
+        $idproducto = (int) ($_POST['idproducto'] ?? 0);
+        $idvariante = (int) ($_POST['idvariante'] ?? 0);
+        $producto = ProductoModel::buscar($idproducto);
 
-        if ($product === null) {
-            Session::flash('error', 'El platillo ya no está disponible.');
-            $this->redirect($this->returnTo());
+        if ($producto === null || (int) $producto['estatus'] !== 1) {
+            $this->redirigir($this->volverA());
         }
 
-        $variants = ProductoModel::variants((int) $product['id']);
-        $variant = null;
+        $nombre = $producto['nombre'];
+        $nombreVariante = null;
+        $precio = (float) ($producto['precio'] ?? 0);
+        $clave = (string) $producto['idproducto'];
 
-        if ($variants !== []) {
-            $variantId = (int) ($_POST['variant_id'] ?? 0);
-            foreach ($variants as $candidate) {
-                if ((int) $candidate['id'] === $variantId) {
-                    $variant = $candidate;
+        $variantes = ProductoModel::variantes((int) $producto['idproducto']);
+        if ($variantes !== []) {
+            $variante = $variantes[0];
+            foreach ($variantes as $actual) {
+                if ((int) $actual['idvariante'] === $idvariante) {
+                    $variante = $actual;
                     break;
                 }
             }
-            if ($variant === null) {
-                Session::flash('error', 'Selecciona una variante válida.');
-                $this->redirect($this->returnTo());
-            }
+            $idvariante = (int) $variante['idvariante'];
+            $nombreVariante = $variante['nombre'];
+            $precio = (float) $variante['precio'];
+            $clave = $producto['idproducto'] . '__' . $idvariante;
         }
 
-        $key = $variant !== null
-            ? $slug . '__' . $variant['id']
-            : $slug;
-        $price = $variant !== null
-            ? (float) $variant['price']
-            : (float) $product['price'];
-
-        CarritoModel::add($key, $product['name'], $variant['label'] ?? null, $price);
-        $this->redirect($this->returnTo());
+        CarritoModel::agregar($clave, $nombre, $nombreVariante, $precio);
+        Sesion::mensaje('exito', $nombre . ' agregado a la cuenta.');
+        $this->redirigir($this->volverA() . '#cart');
     }
 
-    public function update(): void
+    public function actualizar(): void
     {
-        $this->requireCsrf();
+        $this->exigirCsrf();
 
-        $key = (string) ($_POST['key'] ?? '');
-        $delta = (int) ($_POST['delta'] ?? 0);
-        $delta = $delta > 0 ? 1 : ($delta < 0 ? -1 : 0);
-
-        $items = CarritoModel::items();
-        if ($delta !== 0 && isset($items[$key])) {
-            CarritoModel::change($key, $delta);
+        $clave = (string) ($_POST['clave'] ?? '');
+        $cambio = (int) ($_POST['cambio'] ?? 0);
+        if ($clave !== '' && $cambio !== 0) {
+            CarritoModel::cambiar($clave, $cambio);
         }
 
-        $this->redirect($this->returnTo());
+        $this->redirigir($this->volverA() . '#cart');
     }
 
-    public function clear(): void
+    public function limpiar(): void
     {
-        $this->requireCsrf();
-        CarritoModel::clear();
-        $this->redirect($this->returnTo());
+        $this->exigirCsrf();
+        CarritoModel::limpiar();
+        Sesion::mensaje('exito', 'Cuenta limpiada.');
+        $this->redirigir($this->volverA() . '#cart');
+    }
+
+    private function volverA(): string
+    {
+        $destino = (string) ($_POST['volver'] ?? '');
+        if (preg_match('#^/[^/]|^index\.php\?#', $destino)) {
+            return $destino;
+        }
+        return url('r=inicio');
     }
 }

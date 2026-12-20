@@ -3,7 +3,7 @@
 namespace CoffeeFactory\Controllers;
 
 use CoffeeFactory\Config\Database;
-use CoffeeFactory\Helpers\Session;
+use CoffeeFactory\Helpers\Sesion;
 use CoffeeFactory\Models\CategoriaModel;
 use CoffeeFactory\Models\ProductoModel;
 
@@ -11,118 +11,106 @@ class ProductoController extends ControladorBase
 {
     public function listar(): void
     {
-        $this->requireAdmin();
+        $this->exigirPersonal();
 
-        $editId = (int) ($_GET['edit'] ?? 0);
-        $editing = $editId > 0 ? ProductoModel::find($editId) : null;
-        $variantsText = '';
+        $idEditar = (int) ($_GET['editar'] ?? 0);
+        $editando = $idEditar > 0 ? ProductoModel::buscar($idEditar) : null;
+        $variantesTexto = '';
 
-        if ($editing !== null) {
-            $lines = [];
-            foreach (ProductoModel::variants($editId) as $variant) {
-                $lines[] = $variant['label'] . '|' . number_format((float) $variant['price'], 2, '.', '');
+        if ($editando !== null) {
+            $lineas = [];
+            foreach (ProductoModel::variantes($idEditar) as $variante) {
+                $lineas[] = $variante['nombre'] . '|' . number_format((float) $variante['precio'], 2, '.', '');
             }
-            $variantsText = implode("\n", $lines);
+            $variantesTexto = implode("\n", $lineas);
         }
 
-        $this->render('producto/listar', [
-            'pageTitle' => 'Administrar platillos — Coffee factory',
-            'products' => ProductoModel::allForAdmin(),
-            'editing' => $editing,
-            'variantsText' => $variantsText,
-            'categoryList' => CategoriaModel::all(),
+        $this->mostrar('producto/listar', [
+            'tituloPagina' => 'Administrar platillos — Coffee factory',
+            'productos' => ProductoModel::todosParaAdmin(),
+            'editando' => $editando,
+            'variantesTexto' => $variantesTexto,
+            'listaCategorias' => CategoriaModel::todos(),
         ]);
     }
 
     public function guardar(): void
     {
-        $this->requireAdmin();
-        $this->requireCsrf();
+        $this->exigirPersonal();
+        $this->exigirCsrf();
 
-        $id = (int) ($_POST['id'] ?? 0);
-        $slug = strtolower(trim((string) ($_POST['slug'] ?? '')));
-        $slug = preg_replace('/[^a-z0-9]+/', '-', trim($slug, '-')) ?? '';
-        $categoryId = (string) ($_POST['category_id'] ?? '');
-        $name = trim((string) ($_POST['name'] ?? ''));
-        $nameCn = trim((string) ($_POST['name_cn'] ?? ''));
-        $description = trim((string) ($_POST['description'] ?? ''));
-        $priceText = trim((string) ($_POST['price'] ?? ''));
-        $variantsText = trim((string) ($_POST['variants'] ?? ''));
-        $isActive = isset($_POST['is_active']) ? 1 : 0;
+        $idproducto = (int) ($_POST['idproducto'] ?? 0);
+        $idcategoria = (int) ($_POST['idcategoria'] ?? 0);
+        $nombre = trim((string) ($_POST['nombre'] ?? ''));
+        $nombrechino = trim((string) ($_POST['nombrechino'] ?? ''));
+        $descripcion = trim((string) ($_POST['descripcion'] ?? ''));
+        $precioTexto = trim((string) ($_POST['precio'] ?? ''));
+        $variantesTexto = trim((string) ($_POST['variantes'] ?? ''));
+        $estatus = isset($_POST['estatus']) ? 1 : 0;
 
-        $old = [
-            'id' => $id,
-            'slug' => $slug,
-            'category_id' => $categoryId,
-            'name' => $name,
-            'name_cn' => $nameCn,
-            'description' => $description,
-            'price' => $priceText,
-            'variants' => $variantsText,
-            'is_active' => $isActive,
+        $anteriores = [
+            'idproducto' => $idproducto,
+            'idcategoria' => $idcategoria,
+            'nombre' => $nombre,
+            'nombrechino' => $nombrechino,
+            'descripcion' => $descripcion,
+            'precio' => $precioTexto,
+            'variantes' => $variantesTexto,
+            'estatus' => $estatus,
         ];
 
-        $variants = parse_variants($variantsText);
-        $price = null;
+        $variantes = leerVariantes($variantesTexto);
+        $precio = null;
 
-        if ($variants === [] && (!is_numeric($priceText) || (float) $priceText < 0)) {
-            $this->backWithError('Indica un precio válido o escribe las variantes.', $old);
+        if ($variantes === [] && (!is_numeric($precioTexto) || (float) $precioTexto < 0)) {
+            $this->volverConError('Indica un precio válido o escribe las variantes.', $anteriores);
         }
-        if ($variants !== []) {
-            $price = null;
-        } elseif (is_numeric($priceText)) {
-            $price = (float) $priceText;
-        }
-
-        if ($slug === '' || $name === '') {
-            $this->backWithError('El identificador y el nombre son obligatorios.', $old);
-        }
-        if (!CategoriaModel::exists($categoryId)) {
-            $this->backWithError('Selecciona una categoría válida.', $old);
+        if ($variantes !== []) {
+            $precio = null;
+        } elseif (is_numeric($precioTexto)) {
+            $precio = (float) $precioTexto;
         }
 
-        $duplicate = Database::one(
-            'SELECT id FROM products WHERE slug = ? AND id <> ?',
-            [$slug, $id]
-        );
-        if ($duplicate !== null) {
-            $this->backWithError('Ya existe un platillo con ese identificador.', $old);
+        if ($nombre === '') {
+            $this->volverConError('El nombre es obligatorio.', $anteriores);
+        }
+        if (!CategoriaModel::existe($idcategoria)) {
+            $this->volverConError('Selecciona una categoría válida.', $anteriores);
         }
 
-        $productId = ProductoModel::save([
-            'id' => $id,
-            'slug' => $slug,
-            'category_id' => $categoryId,
-            'name' => $name,
-            'name_cn' => $nameCn,
-            'description' => $description,
-            'price' => $price,
-            'is_active' => $isActive,
+        $idGuardado = ProductoModel::guardar([
+            'idproducto' => $idproducto,
+            'idcategoria' => $idcategoria,
+            'nombre' => $nombre,
+            'nombrechino' => $nombrechino,
+            'descripcion' => $descripcion,
+            'precio' => $precio,
+            'estatus' => $estatus,
         ]);
-        ProductoModel::saveVariants($productId, $variants);
+        ProductoModel::guardarVariantes($idGuardado, $variantes);
 
-        Session::flash('success', $id > 0 ? 'Platillo actualizado.' : 'Platillo creado.');
-        $this->redirect(url('r=producto/listar'));
+        Sesion::mensaje('exito', $idproducto > 0 ? 'Platillo actualizado.' : 'Platillo creado.');
+        $this->redirigir(url('r=producto/listar'));
     }
 
     public function eliminar(): void
     {
-        $this->requireAdmin();
-        $this->requireCsrf();
+        $this->exigirPersonal();
+        $this->exigirCsrf();
 
-        $id = (int) ($_POST['id'] ?? 0);
-        if ($id > 0) {
-            ProductoModel::delete($id);
-            Session::flash('success', 'Platillo eliminado.');
+        $idproducto = (int) ($_POST['idproducto'] ?? 0);
+        if ($idproducto > 0) {
+            ProductoModel::eliminar($idproducto);
+            Sesion::mensaje('exito', 'Platillo eliminado.');
         }
-        $this->redirect(url('r=producto/listar'));
+        $this->redirigir(url('r=producto/listar'));
     }
 
-    private function backWithError(string $message, array $old): void
+    private function volverConError(string $mensaje, array $anteriores): void
     {
-        Session::flash('error', $message);
-        Session::flash('old', $old);
-        $edit = (int) ($old['id'] ?? 0);
-        $this->redirect(url('r=producto/listar' . ($edit > 0 ? '&edit=' . $edit : '')));
+        Sesion::mensaje('error', $mensaje);
+        Sesion::mensaje('anteriores', $anteriores);
+        $editar = (int) ($anteriores['idproducto'] ?? 0);
+        $this->redirigir(url('r=producto/listar' . ($editar > 0 ? '&editar=' . $editar : '')));
     }
 }

@@ -2,56 +2,75 @@
 
 namespace CoffeeFactory\Controllers;
 
-use CoffeeFactory\Helpers\Session;
+use CoffeeFactory\Helpers\Sesion;
 use CoffeeFactory\Models\UsuarioModel;
 
 class UsuarioController extends ControladorBase
 {
     public function listar(): void
     {
-        $this->requireAdmin();
-        $this->render('usuario/listar', [
-            'pageTitle' => 'Usuarios — Coffee factory',
-            'users' => UsuarioModel::all(),
+        $this->exigirPersonal();
+        $this->mostrar('usuario/listar', [
+            'tituloPagina' => 'Personal — Coffee factory',
+            'usuarios' => UsuarioModel::todos(),
         ]);
     }
 
-    public function actualizarRol(): void
+    public function guardar(): void
     {
-        $this->requireAdmin();
-        $this->requireCsrf();
+        $this->exigirPersonal();
+        $this->exigirCsrf();
 
-        $id = (int) ($_POST['id'] ?? 0);
-        $role = (string) ($_POST['role'] ?? '');
-        $current = Session::user();
+        $nombre = trim((string) ($_POST['nombre'] ?? ''));
+        $correo = trim((string) ($_POST['correo'] ?? ''));
+        $contraseña = (string) ($_POST['contraseña'] ?? '');
 
-        if ($id > 0 && in_array($role, ['cliente', 'admin'], true)) {
-            if ($current !== null && (int) $current['id'] === $id && $role !== 'admin') {
-                Session::flash('error', 'No puedes quitarte el rol de administrador a ti mismo.');
-            } else {
-                UsuarioModel::updateRole($id, $role);
-                Session::flash('success', 'Rol actualizado.');
-            }
+        if ($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            Sesion::mensaje('error', 'Ingresa un correo válido.');
+            $this->redirigir(url('r=usuario/listar'));
+        }
+        if (strlen($contraseña) < 6) {
+            Sesion::mensaje('error', 'La contraseña debe tener al menos 6 caracteres.');
+            $this->redirigir(url('r=usuario/listar'));
+        }
+        if (UsuarioModel::buscarPorCorreo($correo) !== null) {
+            Sesion::mensaje('error', 'Ese correo ya está registrado.');
+            $this->redirigir(url('r=usuario/listar'));
         }
 
-        $this->redirect(url('r=usuario/listar'));
+        UsuarioModel::crear($nombre, $correo, $contraseña);
+        Sesion::mensaje('exito', 'Cuenta de personal creada.');
+        $this->redirigir(url('r=usuario/listar'));
+    }
+
+    public function cambiarEstatus(): void
+    {
+        $this->exigirPersonal();
+        $this->exigirCsrf();
+        $id = (int) ($_POST['id'] ?? 0);
+        $estatus = (int) ($_POST['estatus'] ?? 1);
+        $actual = Sesion::usuario();
+        if ($actual !== null && (int) $actual['id'] === $id && $estatus !== 1) {
+            Sesion::mensaje('error', 'No puedes desactivar tu propia cuenta.');
+            $this->redirigir(url('r=usuario/listar'));
+        }
+        UsuarioModel::cambiarEstatus($id, $estatus === 1 ? 1 : 0);
+        Sesion::mensaje('exito', 'Estatus actualizado.');
+        $this->redirigir(url('r=usuario/listar'));
     }
 
     public function eliminar(): void
     {
-        $this->requireAdmin();
-        $this->requireCsrf();
-
+        $this->exigirPersonal();
+        $this->exigirCsrf();
         $id = (int) ($_POST['id'] ?? 0);
-        $current = Session::user();
-
-        if ($id > 0 && ($current === null || (int) $current['id'] !== $id)) {
-            UsuarioModel::delete($id);
-            Session::flash('success', 'Usuario eliminado.');
+        $actual = Sesion::usuario();
+        if ($id > 0 && ($actual === null || (int) $actual['id'] !== $id)) {
+            UsuarioModel::eliminar($id);
+            Sesion::mensaje('exito', 'Usuario eliminado.');
         } else {
-            Session::flash('error', 'No puedes eliminar tu propia cuenta.');
+            Sesion::mensaje('error', 'No puedes eliminar tu propia cuenta.');
         }
-
-        $this->redirect(url('r=usuario/listar'));
+        $this->redirigir(url('r=usuario/listar'));
     }
 }

@@ -4,19 +4,19 @@ namespace CoffeeFactory\Controllers;
 
 /**
  * Enrutador con la misma lógica que src/controllers/FrontController.php de Idealo.
- * Acepta ?url= o ?r= (alias) y también ?controller= & ?action=.
+ * Acepta ?url= o ?r= y también ?controller= & ?action=.
  */
 class FrontController
 {
     private string $url;
     private string $directory;
 
-    private string $controller = 'HomeController';
+    private string $controller = 'InicioController';
     private string $method = 'index';
     private array $params = [];
 
-    private const ALLOWED = [
-        'HomeController',
+    private const PERMITIDOS = [
+        'InicioController',
         'AuthController',
         'CarritoController',
         'ProductoController',
@@ -33,72 +33,83 @@ class FrontController
             if ($controller) {
                 $url = $controller . '/' . ($_GET['action'] ?? 'index');
             } else {
-                $url = 'home/index';
+                $url = 'inicio/index';
             }
         }
 
         $this->url = (string) $url;
-        $this->validateURL();
+        $this->validarUrl();
     }
 
-    private function validateURL(): void
+    private function validarUrl(): void
     {
-        if (!preg_match('/^[a-zA-Z0-9-@\/.=:_#$ ]{1,700}$/', $this->url)) {
+        if (!preg_match('/^[a-zA-Z0-9-@\\/.=:_#$ ]{1,700}$/', $this->url)) {
             $this->error404('URL no válida');
         }
-        $this->processURL();
+        $this->procesarUrl();
     }
 
-    private function processURL(): void
+    private function procesarUrl(): void
     {
-        $segments = explode('/', trim($this->url, '/'));
+        $segmentos = explode('/', trim($this->url, '/'));
 
-        if (!empty($segments[0])) {
-            $this->controller = ucfirst($segments[0]) . 'Controller';
+        if (!empty($segmentos[0])) {
+            $alias = strtolower($segmentos[0]);
+            $mapa = [
+                'inicio' => 'InicioController',
+                'home' => 'InicioController',
+                'auth' => 'AuthController',
+                'carrito' => 'CarritoController',
+                'cart' => 'CarritoController',
+                'producto' => 'ProductoController',
+                'usuario' => 'UsuarioController',
+                'admin' => 'ProductoController',
+            ];
+            $this->controller = $mapa[$alias] ?? ucfirst($segmentos[0]) . 'Controller';
         }
-        if (!empty($segments[1])) {
+        if (!empty($segmentos[1])) {
             $this->method = lcfirst(str_replace(
                 ['-', '_', ' '],
                 '',
-                ucwords($segments[1], '-_ ')
+                ucwords($segmentos[1], '-_ ')
             ));
         }
-        $this->params = array_slice($segments, 2);
+        $this->params = array_slice($segmentos, 2);
 
-        $this->loadController();
+        $this->cargarControlador();
     }
 
-    private function loadController(): void
+    private function cargarControlador(): void
     {
-        if (!in_array($this->controller, self::ALLOWED, true)) {
+        if (!in_array($this->controller, self::PERMITIDOS, true)) {
             $this->error404("El controlador {$this->controller} no existe");
         }
 
-        $file = $this->directory . $this->controller . '.php';
-        if (!is_file($file)) {
+        $archivo = $this->directory . $this->controller . '.php';
+        if (!is_file($archivo)) {
             $this->error404("El archivo {$this->controller}.php no existe");
         }
-        require_once $file;
+        require_once $archivo;
 
-        $fullClass = __NAMESPACE__ . '\\' . $this->controller;
-        if (!class_exists($fullClass) || !method_exists($fullClass, $this->method)) {
+        $claseCompleta = __NAMESPACE__ . '\\' . $this->controller;
+        if (!class_exists($claseCompleta) || !method_exists($claseCompleta, $this->method)) {
             $this->error404("El método {$this->method} no existe en {$this->controller}");
         }
 
-        call_user_func_array([new $fullClass(), $this->method], $this->params);
+        call_user_func_array([new $claseCompleta(), $this->method], $this->params);
     }
 
-    private function error404(string $message): void
+    private function error404(string $mensaje): void
     {
         http_response_code(404);
         echo '<!doctype html><html lang="es"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>Error 404</title>'
-            . '<link rel="stylesheet" href="' . e(asset('css/style.css')) . '">'
-            . '<link rel="stylesheet" href="' . e(asset('css/app.css')) . '">'
+            . '<link rel="stylesheet" href="' . esc(recurso('css/style.css')) . '">'
+            . '<link rel="stylesheet" href="' . esc(recurso('css/app.css')) . '">'
             . '</head><body><div class="auth-card"><h1 class="page-title">Error 404</h1>'
-            . '<p class="page-subtitle">' . e($message) . '</p>'
-            . '<a class="btn btn-primary" href="' . e(url('r=home')) . '">Volver al menú</a>'
+            . '<p class="page-subtitle">' . esc($mensaje) . '</p>'
+            . '<a class="btn btn-primary" href="' . esc(url('r=inicio')) . '">Volver al menú</a>'
             . '</div></body></html>';
         exit;
     }

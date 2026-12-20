@@ -6,7 +6,7 @@ use PDO;
 use PDOException;
 
 /**
- * Conexión a MySQL con la misma forma que config/database.php de Idealo.
+ * Conexión a MySQL (misma ubicación y patrón que config/database.php de Idealo).
  * Ajusta estos valores si tu XAMPP usa otro usuario/contraseña.
  */
 class Database
@@ -37,7 +37,7 @@ class Database
                 ]);
             } catch (PDOException $exception) {
                 throw new \RuntimeException(
-                    'No se pudo conectar a la base de datos. Importa config/coffe_factory.sql y revisa config/database.php.',
+                    'No se pudo conectar. Importa config/coffe_factory.sql y revisa config/database.php.',
                     0,
                     $exception
                 );
@@ -48,23 +48,23 @@ class Database
 
     public static function all(string $sql, array $params = []): array
     {
-        $statement = self::connect()->prepare($sql);
-        $statement->execute($params);
-        return $statement->fetchAll();
+        $sentencia = self::connect()->prepare($sql);
+        $sentencia->execute($params);
+        return $sentencia->fetchAll();
     }
 
     public static function one(string $sql, array $params = []): ?array
     {
-        $statement = self::connect()->prepare($sql);
-        $statement->execute($params);
-        $row = $statement->fetch();
-        return $row === false ? null : $row;
+        $sentencia = self::connect()->prepare($sql);
+        $sentencia->execute($params);
+        $fila = $sentencia->fetch();
+        return $fila === false ? null : $fila;
     }
 
     public static function execute(string $sql, array $params = []): int
     {
-        $statement = self::connect()->prepare($sql);
-        $statement->execute($params);
-        return $statement->rowCount();
+        $sentencia = self::connect()->prepare($sql);
+        $sentencia->execute($params);
+        return $sentencia->rowCount();
     }
 }

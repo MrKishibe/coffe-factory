@@ -1,52 +1,75 @@
-<div class="admin-panel">
-  <div class="admin-panel-header">
-    <div>
-      <h1 class="page-title">Usuarios</h1>
-      <p class="page-subtitle"><?= count($users) ?> cuentas registradas.</p>
-    </div>
-    <a class="btn btn-secondary" href="<?= e(url('r=auth/register')) ?>">Crear usuario</a>
+<?php /** @var array $usuarios */ ?>
+<div class="admin-head">
+  <div>
+    <p class="eyebrow">Administración</p>
+    <h2 class="page-title">Personal</h2>
+    <p class="page-subtitle">Solo el personal autorizado puede ingresar al sistema.</p>
   </div>
+  <a class="btn btn-ghost" href="<?= esc(url('r=inicio')) ?>">Volver al menú</a>
+</div>
 
-  <div class="table-wrapper">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Nombre</th>
-          <th>Correo</th>
-          <th>Rol</th>
-          <th>Último ingreso</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach ($users as $account): ?>
+<div class="admin-grid">
+  <section class="panel">
+    <h3 class="panel-title">Nuevo usuario del personal</h3>
+    <form class="form-stack" method="post" action="<?= esc(url('r=usuario/guardar')) ?>">
+      <?= campoCsrf() ?>
+      <label class="field">
+        <span>Nombre</span>
+        <input class="input" type="text" name="nombre" />
+      </label>
+      <label class="field">
+        <span>Correo</span>
+        <input class="input" type="email" name="correo" required />
+      </label>
+      <label class="field">
+        <span>Contraseña</span>
+        <input class="input" type="password" name="contraseña" minlength="6" required />
+      </label>
+      <button class="btn btn-primary" type="submit">Crear usuario</button>
+    </form>
+  </section>
+
+  <section class="panel panel-wide">
+    <h3 class="panel-title">Usuarios registrados</h3>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
           <tr>
-            <td><?= (int) $account['id'] ?></td>
-            <td><?= e($account['name']) ?></td>
-            <td><?= e($account['email']) ?></td>
-            <td>
-              <form class="inline-form" method="post" action="<?= e(url('r=usuario/actualizar-rol')) ?>">
-                <?= csrf_field() ?>
-                <input type="hidden" name="id" value="<?= (int) $account['id'] ?>" />
-                <select name="role">
-                  <option value="cliente" <?= $account['role'] === 'cliente' ? 'selected' : '' ?>>cliente</option>
-                  <option value="admin" <?= $account['role'] === 'admin' ? 'selected' : '' ?>>admin</option>
-                </select>
-                <button class="btn btn-small" type="submit">Guardar</button>
-              </form>
-            </td>
-            <td><?= $account['last_login_at'] ? e($account['last_login_at']) : '—' ?></td>
-            <td>
-              <form class="inline-form" method="post" action="<?= e(url('r=usuario/eliminar')) ?>" onsubmit="return confirm('¿Eliminar este usuario?');">
-                <?= csrf_field() ?>
-                <input type="hidden" name="id" value="<?= (int) $account['id'] ?>" />
-                <button class="btn btn-small btn-danger" type="submit">Eliminar</button>
-              </form>
-            </td>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Estatus</th>
+            <th>Último ingreso</th>
+            <th>Acciones</th>
           </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          <?php foreach ($usuarios as $fila): ?>
+            <tr>
+              <td><?= esc($fila['nombre'] ?: '—') ?></td>
+              <td><?= esc($fila['correo']) ?></td>
+              <td>
+                <form class="inline-form role-form" method="post" action="<?= esc(url('r=usuario/cambiar-estatus')) ?>">
+                  <?= campoCsrf() ?>
+                  <input type="hidden" name="id" value="<?= (int) $fila['id'] ?>" />
+                  <select class="input input-small" name="estatus">
+                    <option value="1" <?= (int) $fila['estatus'] === 1 ? 'selected' : '' ?>>Activo</option>
+                    <option value="0" <?= (int) $fila['estatus'] === 0 ? 'selected' : '' ?>>Inactivo</option>
+                  </select>
+                  <button class="table-link" type="submit">Guardar</button>
+                </form>
+              </td>
+              <td class="muted"><?= esc($fila['ultimo_ingreso'] ?? 'Nunca') ?></td>
+              <td>
+                <form class="inline-form" method="post" action="<?= esc(url('r=usuario/eliminar')) ?>" onsubmit="return confirm('¿Eliminar este usuario?');">
+                  <?= campoCsrf() ?>
+                  <input type="hidden" name="id" value="<?= (int) $fila['id'] ?>" />
+                  <button class="table-link danger" type="submit">Eliminar</button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>

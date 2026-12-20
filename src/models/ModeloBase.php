@@ -5,47 +5,42 @@ namespace CoffeeFactory\Models;
 use CoffeeFactory\Config\Database;
 use PDO;
 
-/**
- * Base común de los modelos (equivalente a ModeloBase.php en Idealo).
- */
+/** Base común de los modelos. */
 abstract class ModeloBase
 {
-    protected static function connection(): PDO
+    protected static function conexion(): PDO
     {
         return Database::connect();
     }
 
-    protected static function dbAll(string $sql, array $params = []): array
+    protected static function consultarTodos(string $sql, array $parametros = []): array
     {
-        $statement = self::connection()->prepare($sql);
-        $statement->execute($params);
-        return $statement->fetchAll();
+        $sentencia = self::conexion()->prepare($sql);
+        $sentencia->execute($parametros);
+        return $sentencia->fetchAll();
     }
 
-    protected static function dbOne(string $sql, array $params = []): ?array
+    protected static function consultarUno(string $sql, array $parametros = []): ?array
     {
-        $statement = self::connection()->prepare($sql);
-        $statement->execute($params);
-        $row = $statement->fetch();
-        return $row === false ? null : $row;
+        $sentencia = self::conexion()->prepare($sql);
+        $sentencia->execute($parametros);
+        $fila = $sentencia->fetch();
+        return $fila === false ? null : $fila;
     }
 
-    protected static function dbExecute(string $sql, array $params = []): int
+    protected static function ejecutar(string $sql, array $parametros = []): int
     {
-        $statement = self::connection()->prepare($sql);
-        $statement->execute($params);
-        return $statement->rowCount();
+        $sentencia = self::conexion()->prepare($sql);
+        $sentencia->execute($parametros);
+        return $sentencia->rowCount();
     }
 
-    protected static function verificarExistencia(string $tabla, string $campo, $valor): bool
+    protected static function existeFila(string $tabla, string $campo, $valor): bool
     {
-        $tablasPermitidas = [
-            'categories', 'products', 'product_variants', 'users', 'exchange_rates',
-        ];
-        if (!in_array($tabla, $tablasPermitidas, true)) {
+        $permitidas = ['categoria', 'producto', 'producto_variante', 'usuario', 'tasa_cambio'];
+        if (!in_array($tabla, $permitidas, true)) {
             return false;
         }
-        return self::dbOne("SELECT 1 FROM {$tabla} WHERE {$campo} = ? LIMIT 1", [$valor]) !== null;
+        return self::consultarUno("SELECT 1 FROM {$tabla} WHERE {$campo} = ? LIMIT 1", [$valor]) !== null;
     }
 }
-

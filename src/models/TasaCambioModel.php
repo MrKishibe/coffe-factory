@@ -2,136 +2,138 @@
 
 namespace CoffeeFactory\Models;
 
-/**
- * Tasa oficial BCV: se consulta desde PHP y se guarda en la base de datos.
- */
-class TasaCambioModel extends ModeloBase
-{
-    /** @return array{rate:?float, source:string, status:string, fetched_at:?string} */
-    public static function current(): array
-    {
-        $row = static::dbOne('SELECT * FROM exchange_rates ORDER BY id DESC LIMIT 1');
-        $ttl = (int) config('app')['bcv_ttl_seconds'];
-        $age = $row ? time() - strtotime($row['fetched_at']) : PHP_INT_MAX;
+use CoffeeFactory\Config\Database;
 
-        if ($row === null || $age >= $ttl) {
-            $fresh = self::fetch();
-            if ($fresh !== null) {
-                static::dbExecute(
-                    'INSERT INTO exchange_rates (rate, source, fetched_at) VALUES (?, ?, NOW())',
-                    [$fresh['rate'], $fresh['source']]
+/** Tasa BCV: se consulta desde PHP y se guarda en la tabla tasa_cambio. */
+class TasaCambioModel
+{
+    public static function actual(): array
+    {
+        $fila = static::consultarUno('SELECT * FROM tasa_cambio ORDER BY idtasa DESC LIMIT 1');
+        $segundos = (int) configuracion('aplicacion')['segundos_tasa_bcv'];
+        $antiguedad = $fila ? time() - strtotime($fila['consultada_en']) : PHP_INT_MAX;
+
+        if ($fila === null || $antiguedad >= $segundos) {
+            $nueva = self::consultarApi();
+            if ($nueva !== null) {
+                Database::execute(
+                    'INSERT INTO tasa_cambio (valor, fuente, consultada_en) VALUES (?, ?, NOW())',
+                    [$nueva['valor'], $nueva['fuente']]
                 );
                 return [
-                    'rate' => (float) $fresh['rate'],
-                    'source' => $fresh['source'],
-                    'status' => 'online',
-                    'fetched_at' => date('Y-m-d H:i:s'),
+                    'valor' => (float) $nueva['valor'],
+                    'fuente' => $nueva['fuente'],
+                    'estatus' => 'en_linea',
                 ];
             }
         }
 
-        if ($row !== null) {
-            $time = strtotime($row['fetched_at']);
+        if ($fila !== null) {
+            $fecha = strtotime($fila['consultada_en']);
             return [
-                'rate' => (float) $row['rate'],
-                'source' => 'Última tasa guardada • ' . ($time ? date('d/m/Y H:i', $time) : $row['fetched_at']),
-                'status' => $age < $ttl ? 'online' : 'cached',
-                'fetched_at' => $row['fetched_at'],
+                'valor' => (float) $fila['valor'],
+                'fuente' => 'Última tasa guardada • ' . ($fecha ? date('d/m/Y H:i', $fecha) : $fila['consultada_en']),
+                'estatus' => $antiguedad < $segundos ? 'en_linea' : 'guardada',
             ];
         }
 
         return [
-            'rate' => null,
-            'source' => 'No disponible (error al consultar API)',
-            'status' => 'error',
-            'fetched_at' => null,
+            'valor' => null,
+            'fuente' => 'No disponible (error al consultar la API)',
+            'estatus' => 'error',
         ];
     }
 
-    private static function fetch(): ?array
+    private static function consultarUno(string $sql, array $params = []): ?array
     {
-        $endpoints = [
+        $sentencia = Database::connect()->prepare($sql);
+        $sentencia->execute($params);
+        $fila = $sentencia->fetch();
+        return $fila === false ? null : $fila;
+    }
+
+    private static function consultarApi(): ?array
+    {
+        $fuentes = [
             [
                 'url' => 'https://ve.dolarapi.com/v1/dolares/oficial',
-                'parse' => static function (array $data): ?array {
-                    $rate = isset($data['promedio']) ? (float) $data['promedio'] : 0.0;
-                    if ($rate <= 0) {
+                'leer' => static function (array $datos): ?array {
+                    $valor = isset($datos['promedio']) ? (float) $datos['promedio'] : 0.0;
+                    if ($valor <= 0) {
                         return null;
                     }
-                    $date = 'Hoy';
-                    if (!empty($data['fechaActualizacion'])) {
-                        $timestamp = strtotime($data['fechaActualizacion']);
-                        $date = $timestamp ? date('d/m/Y', $timestamp) : 'Hoy';
+                    $fecha = 'Hoy';
+                    if (!empty($datos['fechaActualizacion'])) {
+                        $marca = strtotime($datos['fechaActualizacion']);
+                        $fecha = $marca ? date('d/m/Y', $marca) : 'Hoy';
                     }
-                    return ['rate' => $rate, 'source' => 'Oficial BCV • ' . $date];
+                    return ['valor' => $valor, 'fuente' => 'Oficial BCV • ' . $fecha];
                 },
             ],
             [
                 'url' => 'https://pydolarve.org/api/v1/dollar?page=bcv',
-                'parse' => static function (array $data): ?array {
-                    $usd = $data['monitors']['usd'] ?? null;
-                    $rate = isset($usd['price']) ? (float) $usd['price'] : 0.0;
-                    if ($rate <= 0) {
+                'leer' => static function (array $datos): ?array {
+                    $usd = $datos['monitors']['usd'] ?? null;
+                    $valor = isset($usd['price']) ? (float) $usd['price'] : 0.0;
+                    if ($valor <= 0) {
                         return null;
                     }
-                    $date = 'BCV';
+                    $fecha = 'BCV';
                     if (!empty($usd['last_update'])) {
-                        $timestamp = strtotime($usd['last_update']);
-                        $date = $timestamp ? date('d/m/Y', $timestamp) : 'BCV';
+                        $marca = strtotime($usd['last_update']);
+                        $fecha = $marca ? date('d/m/Y', $marca) : 'BCV';
                     }
-                    return ['rate' => $rate, 'source' => 'Oficial BCV • ' . $date];
+                    return ['valor' => $valor, 'fuente' => 'Oficial BCV • ' . $fecha];
                 },
             ],
         ];
 
-        foreach ($endpoints as $endpoint) {
-            $body = self::httpGet($endpoint['url']);
-            if ($body === null) {
+        foreach ($fuentes as $fuente) {
+            $cuerpo = self::obtener($fuente['url']);
+            if ($cuerpo === null) {
                 continue;
             }
-            $data = json_decode($body, true);
-            if (!is_array($data)) {
+            $datos = json_decode($cuerpo, true);
+            if (!is_array($datos)) {
                 continue;
             }
-            $parsed = ($endpoint['parse'])($data);
-            if ($parsed !== null) {
-                return $parsed;
+            $resultado = ($fuente['leer'])($datos);
+            if ($resultado !== null) {
+                return $resultado;
             }
         }
-
         return null;
     }
 
-    private static function httpGet(string $url): ?string
+    private static function obtener(string $url): ?string
     {
-        $timeout = (int) config('app')['http_timeout_seconds'];
+        $espera = (int) configuracion('aplicacion')['segundos_espera_http'];
 
         if (function_exists('curl_init')) {
-            $handle = curl_init($url);
-            curl_setopt_array($handle, [
+            $manejador = curl_init($url);
+            curl_setopt_array($manejador, [
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => $timeout,
-                CURLOPT_TIMEOUT => $timeout,
+                CURLOPT_CONNECTTIMEOUT => $espera,
+                CURLOPT_TIMEOUT => $espera,
                 CURLOPT_USERAGENT => 'CoffeeFactory/1.0',
                 CURLOPT_SSL_VERIFYPEER => true,
             ]);
-            $body = curl_exec($handle);
-            $status = curl_getinfo($handle, CURLINFO_HTTP_CODE);
-            curl_close($handle);
-            if ($body !== false && $status >= 200 && $status < 300) {
-                return (string) $body;
+            $cuerpo = curl_exec($manejador);
+            $estado = curl_getinfo($manejador, CURLINFO_HTTP_CODE);
+            curl_close($manejador);
+            if ($cuerpo !== false && $estado >= 200 && $estado < 300) {
+                return (string) $cuerpo;
             }
         }
 
-        $context = stream_context_create([
+        $contexto = stream_context_create([
             'http' => [
-                'timeout' => $timeout,
+                'timeout' => $espera,
                 'header' => "User-Agent: CoffeeFactory/1.0\r\n",
                 'ignore_errors' => true,
             ],
         ]);
-        $body = @file_get_contents($url, false, $context);
-        return $body === false ? null : $body;
+        $cuerpo = @file_get_contents($url, false, $contexto);
+        return $cuerpo === false ? null : $cuerpo;
     }
 }
-

@@ -2,64 +2,61 @@
 
 namespace CoffeeFactory\Models;
 
-/**
- * Carrito almacenado en la sesión del usuario.
- */
-class CarritoModel extends ModeloBase
+/** Carrito guardado en la sesión del personal. */
+class CarritoModel
 {
     public static function &items(): array
     {
-        if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
-            $_SESSION['cart'] = [];
+        if (!isset($_SESSION['carrito']) || !is_array($_SESSION['carrito'])) {
+            $_SESSION['carrito'] = [];
         }
-        return $_SESSION['cart'];
+        return $_SESSION['carrito'];
     }
 
-    public static function add(string $key, string $name, ?string $variantLabel, float $price): void
+    public static function agregar(string $clave, string $nombre, ?string $variante, float $precio): void
     {
         $items =& self::items();
-        if (isset($items[$key])) {
-            $items[$key]['qty'] += 1;
+        if (isset($items[$clave])) {
+            $items[$clave]['cantidad'] += 1;
         } else {
-            $items[$key] = [
-                'key' => $key,
-                'name' => $name,
-                'variant_label' => $variantLabel,
-                'price' => $price,
-                'qty' => 1,
+            $items[$clave] = [
+                'clave' => $clave,
+                'nombre' => $nombre,
+                'variante' => $variante,
+                'precio' => $precio,
+                'cantidad' => 1,
             ];
         }
     }
 
-    public static function change(string $key, int $delta): void
+    public static function cambiar(string $clave, int $delta): void
     {
         $items =& self::items();
-        if (!isset($items[$key])) {
+        if (!isset($items[$clave])) {
             return;
         }
-        $items[$key]['qty'] += $delta;
-        if ($items[$key]['qty'] <= 0) {
-            unset($items[$key]);
+        $items[$clave]['cantidad'] += $delta;
+        if ($items[$clave]['cantidad'] <= 0) {
+            unset($items[$clave]);
         }
     }
 
-    public static function clear(): void
+    public static function limpiar(): void
     {
-        $_SESSION['cart'] = [];
+        $_SESSION['carrito'] = [];
     }
 
-    public static function totals(?array $items = null): array
+    public static function totales(?array $items = null): array
     {
         $items = $items ?? self::items();
-        $count = 0;
+        $cantidad = 0;
         $usd = 0.0;
 
-        foreach ($items as $entry) {
-            $count += (int) $entry['qty'];
-            $usd += (float) $entry['price'] * (int) $entry['qty'];
+        foreach ($items as $entrada) {
+            $cantidad += (int) $entrada['cantidad'];
+            $usd += (float) $entrada['precio'] * (int) $entrada['cantidad'];
         }
 
-        return ['count' => $count, 'usd' => $usd];
+        return ['cantidad' => $cantidad, 'usd' => $usd];
     }
 }
-

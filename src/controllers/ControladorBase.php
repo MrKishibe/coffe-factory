@@ -2,97 +2,58 @@
 
 namespace CoffeeFactory\Controllers;
 
-use CoffeeFactory\Helpers\Session;
-use CoffeeFactory\Helpers\View;
+use CoffeeFactory\Helpers\Sesion;
+use CoffeeFactory\Helpers\Vista;
 use CoffeeFactory\Models\CategoriaModel;
 use CoffeeFactory\Models\CarritoModel;
 use CoffeeFactory\Models\TasaCambioModel;
 
-/**
- * Controlador base: datos comunes para todas las vistas y utilidades de respuesta.
- */
 abstract class ControladorBase
 {
-    protected function render(string $view, array $data = [], string $layout = 'main'): void
+    protected function mostrar(string $vista, array $datos = [], string $plantilla = 'principal'): void
     {
-        $categories = CategoriaModel::all();
-        $activeCategory = (string) ($_GET['cat'] ?? 'all');
-        $cart = CarritoModel::items();
-        $flash = Session::consumeFlash();
+        $categorias = CategoriaModel::todos();
+        $categoriaActiva = (int) ($_GET['categoria'] ?? 0);
+        $carrito = CarritoModel::items();
+        $mensajes = Sesion::consumirMensajes();
 
-        // Los valores antiguos de formularios deben seguir disponibles en la vista.
-        $GLOBALS['cf_old'] = $flash['old'] ?? [];
+        $GLOBALS['valores_anteriores'] = $mensajes['anteriores'] ?? [];
 
-        $defaults = [
-            'pageTitle' => 'Coffee factory — Menú & Calculadora',
-            'categories' => $categories,
-            'activeCategory' => $activeCategory,
-            'q' => trim((string) ($_GET['q'] ?? '')),
-            'rate' => TasaCambioModel::current(),
-            'cart' => $cart,
-            'cartTotals' => CarritoModel::totals($cart),
-            'user' => Session::user(),
-            'flash' => $flash,
-            'bodyCategory' => $activeCategory !== 'all' ? $activeCategory : ($categories[0]['id'] ?? 'cafe-caliente'),
+        $comunes = [
+            'tituloPagina' => 'Coffee factory — Menú y calculadora',
+            'categorias' => $categorias,
+            'categoriaActiva' => $categoriaActiva,
+            'busqueda' => trim((string) ($_GET['q'] ?? '')),
+            'tasa' => TasaCambioModel::actual(),
+            'carrito' => $carrito,
+            'totalesCarrito' => CarritoModel::totales($carrito),
+            'usuario' => Sesion::usuario(),
+            'mensajes' => $mensajes,
         ];
 
-        View::render($view, array_merge($defaults, $data), $layout);
+        Vista::mostrar($vista, array_merge($comunes, $datos), $plantilla);
     }
 
-    protected function redirect(string $url): void
+    protected function redirigir(string $destino): void
     {
-        header('Location: ' . $url);
+        header('Location: ' . $destino);
         exit;
     }
 
-    protected function isPost(): bool
+    protected function exigirPersonal(): void
     {
-        return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-    }
-
-    protected function requireCsrf(): void
-    {
-        if (!$this->isPost() || !Session::checkCsrf()) {
-            Session::flash('error', 'Solicitud inválida. Vuelve a intentarlo.');
-            $this->redirect(url('r=home'));
+        if (Sesion::usuario() === null) {
+            Sesion::mensaje('error', 'Debes ingresar con tu cuenta del personal.');
+            $this->redirigir(url('r=auth/ingresar'));
         }
     }
 
-    protected function returnTo(): string
+    protected function exigirCsrf(): void
     {
-        $candidate = $_POST['return_to'] ?? $_SERVER['HTTP_REFERER'] ?? '';
-        $base = base_url();
-
-        if (is_string($candidate) && $candidate !== '') {
-            if (strpos($candidate, $base) !== false && strpos($candidate, 'index.php') !== false) {
-                if (preg_match('/^https?:\/\//', $candidate) === 1) {
-                    $host = parse_url($candidate, PHP_URL_HOST);
-                    if ($host === ($_SERVER['HTTP_HOST'] ?? '')) {
-                        return $candidate;
-                    }
-                } else {
-                    return $candidate;
-                }
-            }
-        }
-
-        return url('r=home');
-    }
-
-    protected function requireLogin(): void
-    {
-        if (Session::user() === null) {
-            Session::flash('error', 'Debes iniciar sesión para acceder a esta sección.');
-            $this->redirect(url('r=auth/login'));
-        }
-    }
-
-    protected function requireAdmin(): void
-    {
-        $user = Session::user();
-        if ($user === null || $user['role'] !== 'admin') {
-            Session::flash('error', 'Esta sección es solo para administradores.');
-            $this->redirect(url('r=home'));
+        if (!Sesion::verificarCsrf()) {
+            http_response_code(419);
+            Sesion::mensaje('error', 'La sesión del formulario venció. Intenta de nuevo.');
+            $this->redirigir(urlActual());
         }
     }
 }

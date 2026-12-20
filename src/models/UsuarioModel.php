@@ -4,48 +4,46 @@ namespace CoffeeFactory\Models;
 
 class UsuarioModel extends ModeloBase
 {
-    public static function find(int $id): ?array
+    public static function buscarPorCorreo(string $correo): ?array
     {
-        return static::dbOne('SELECT * FROM users WHERE id = ?', [$id]);
+        return static::consultarUno(
+            'SELECT * FROM usuario WHERE estatus = 1 AND correo = ?',
+            [mb_strtolower(trim($correo))]
+        );
     }
 
-    public static function findByEmail(string $email): ?array
+    public static function todos(): array
     {
-        return static::dbOne('SELECT * FROM users WHERE email = ?', [mb_strtolower(trim($email))]);
+        return static::consultarTodos(
+            'SELECT id, correo, nombre, estatus, ultimo_ingreso FROM usuario ORDER BY id'
+        );
     }
 
-    public static function all(): array
+    public static function crear(string $nombre, string $correo, string $contraseña): int
     {
-        return static::dbAll('SELECT id, name, email, role, created_at, last_login_at FROM users ORDER BY id');
-    }
-
-    public static function create(string $name, string $email, string $password, string $role = 'cliente'): int
-    {
-        static::dbExecute(
-            'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+        static::ejecutar(
+            'INSERT INTO usuario (correo, contraseña, nombre, estatus) VALUES (?, ?, ?, 1)',
             [
-                trim($name),
-                mb_strtolower(trim($email)),
-                password_hash($password, PASSWORD_DEFAULT),
-                $role,
+                mb_strtolower(trim($correo)),
+                password_hash($contraseña, PASSWORD_DEFAULT),
+                trim($nombre),
             ]
         );
-        return (int) static::connection()->lastInsertId();
+        return (int) static::conexion()->lastInsertId();
     }
 
-    public static function updateLastLogin(int $id): void
+    public static function actualizarIngreso(int $id): void
     {
-        static::dbExecute('UPDATE users SET last_login_at = NOW() WHERE id = ?', [$id]);
+        static::ejecutar('UPDATE usuario SET ultimo_ingreso = NOW() WHERE id = ?', [$id]);
     }
 
-    public static function updateRole(int $id, string $role): void
+    public static function cambiarEstatus(int $id, int $estatus): void
     {
-        static::dbExecute('UPDATE users SET role = ? WHERE id = ?', [$role, $id]);
+        static::ejecutar('UPDATE usuario SET estatus = ? WHERE id = ?', [$estatus, $id]);
     }
 
-    public static function delete(int $id): void
+    public static function eliminar(int $id): void
     {
-        static::dbExecute('DELETE FROM users WHERE id = ?', [$id]);
+        static::ejecutar('DELETE FROM usuario WHERE id = ?', [$id]);
     }
 }
-

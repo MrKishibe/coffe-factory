@@ -3,8 +3,7 @@
 namespace CoffeeFactory\Controllers;
 
 /**
- * Enrutador con la misma lógica que src/controllers/FrontController.php de Idealo.
- * Acepta ?url= o ?r= y también ?controller= & ?action=.
+ * Enrutador principal: acepta ?url= o ?r= y también ?controller= & ?action=.
  */
 class FrontController
 {
@@ -18,7 +17,6 @@ class FrontController
     private const PERMITIDOS = [
         'InicioController',
         'AuthController',
-        'CarritoController',
         'ProductoController',
         'UsuarioController',
     ];
@@ -59,8 +57,6 @@ class FrontController
                 'inicio' => 'InicioController',
                 'home' => 'InicioController',
                 'auth' => 'AuthController',
-                'carrito' => 'CarritoController',
-                'cart' => 'CarritoController',
                 'producto' => 'ProductoController',
                 'usuario' => 'UsuarioController',
                 'admin' => 'ProductoController',

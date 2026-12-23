@@ -8,7 +8,7 @@ return [
     'nombre' => 'Coffee factory',
     'zona_horaria' => 'America/Caracas',
 
-    // Segundos que se reutiliza la tasa BCV guardada en la base de datos.
+    // Segundos que se reutiliza la tasa BCV en caché temporal (archivo del sistema, sin BD).
     'segundos_tasa_bcv' => 900,
 
     // Tiempo de espera para las consultas a las APIs del BCV.

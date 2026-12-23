@@ -31,15 +31,30 @@ class AuthController extends ControladorBase
 
         Sesion::entrar($usuario);
         UsuarioModel::actualizarIngreso((int) $usuario['id']);
-        Sesion::mensaje('exito', 'Bienvenido, ' . ($usuario['nombre'] ?: $usuario['correo']) . '.');
+        Sesion::mensaje('exito', t('auth.msg_bienvenida', [':nombre' => ($usuario['nombre'] ?: $usuario['correo'])]));
         $this->redirigir(url('r=inicio'));
+    }
+
+    public function idioma(): void
+    {
+        $this->exigirPersonal();
+        $this->exigirCsrf();
+
+        $idioma = (string) ($_POST['idioma'] ?? 'es');
+        Sesion::establecerIdiomaAdmin($idioma);
+
+        $volver = (string) ($_POST['volver'] ?? '');
+        if ($volver !== '' && preg_match('#^/[^/\\\\][^\r\n]*$#', $volver)) {
+            $this->redirigir($volver);
+        }
+        $this->redirigir(url('r=producto/listar'));
     }
 
     public function salir(): void
     {
         $this->exigirCsrf();
         Sesion::salir();
-        Sesion::mensaje('exito', 'Sesión cerrada correctamente.');
+        Sesion::mensaje('exito', t('auth.msg_salir'));
         $this->redirigir(url('r=inicio'));
     }
 }

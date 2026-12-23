@@ -100,21 +100,47 @@ class ProductoModel extends ModeloBase
         $posicion = (int) ($datos['posicion'] ?? 0);
         $nombrechino = ($datos['nombrechino'] ?? '') !== '' ? $datos['nombrechino'] : null;
         $descripcion = ($datos['descripcion'] ?? '') !== '' ? $datos['descripcion'] : null;
+        $tieneImagen = array_key_exists('imagen', $datos);
+        $imagen = ($tieneImagen && ($datos['imagen'] ?? '') !== '') ? basename((string) $datos['imagen']) : null;
 
         if ($idproducto > 0) {
-            static::ejecutar(
-                'UPDATE producto SET idcategoria = ?, nombre = ?, nombrechino = ?, descripcion = ?,
-                 precio = ?, estatus = ? WHERE idproducto = ?',
-                [
-                    $datos['idcategoria'],
-                    $datos['nombre'],
-                    $nombrechino,
-                    $descripcion,
-                    $datos['precio'],
-                    $datos['estatus'],
-                    $idproducto,
-                ]
-            );
+            $anterior = $tieneImagen
+                ? static::consultarUno('SELECT imagen FROM producto WHERE idproducto = ?', [$idproducto])
+                : null;
+
+            if ($tieneImagen) {
+                static::ejecutar(
+                    'UPDATE producto SET idcategoria = ?, nombre = ?, nombrechino = ?, descripcion = ?,
+                     imagen = ?, precio = ?, estatus = ? WHERE idproducto = ?',
+                    [
+                        $datos['idcategoria'],
+                        $datos['nombre'],
+                        $nombrechino,
+                        $descripcion,
+                        $imagen,
+                        $datos['precio'],
+                        $datos['estatus'],
+                        $idproducto,
+                    ]
+                );
+                if ($anterior !== null && !empty($anterior['imagen']) && $anterior['imagen'] !== $imagen) {
+                    self::borrarArchivoImagen((string) $anterior['imagen']);
+                }
+            } else {
+                static::ejecutar(
+                    'UPDATE producto SET idcategoria = ?, nombre = ?, nombrechino = ?, descripcion = ?,
+                     precio = ?, estatus = ? WHERE idproducto = ?',
+                    [
+                        $datos['idcategoria'],
+                        $datos['nombre'],
+                        $nombrechino,
+                        $descripcion,
+                        $datos['precio'],
+                        $datos['estatus'],
+                        $idproducto,
+                    ]
+                );
+            }
             return $idproducto;
         }
 
@@ -127,13 +153,14 @@ class ProductoModel extends ModeloBase
         }
 
         static::ejecutar(
-            'INSERT INTO producto (idcategoria, nombre, nombrechino, descripcion, precio, estatus, posicion)
-             VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO producto (idcategoria, nombre, nombrechino, descripcion, imagen, precio, estatus, posicion)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $datos['idcategoria'],
                 $datos['nombre'],
                 $nombrechino,
                 $descripcion,
+                $imagen,
                 $datos['precio'],
                 $datos['estatus'],
                 $posicion,
@@ -156,6 +183,25 @@ class ProductoModel extends ModeloBase
 
     public static function eliminar(int $idproducto): void
     {
+        $fila = static::consultarUno('SELECT imagen FROM producto WHERE idproducto = ?', [$idproducto]);
         static::ejecutar('DELETE FROM producto WHERE idproducto = ?', [$idproducto]);
+        if ($fila !== null && !empty($fila['imagen'])) {
+            self::borrarArchivoImagen((string) $fila['imagen']);
+        }
+    }
+
+    public static function borrarArchivoImagen(?string $archivo): void
+    {
+        if ($archivo === null || $archivo === '') {
+            return;
+        }
+        $nombreSeguro = basename($archivo);
+        if (!preg_match('/^[a-zA-Z0-9._-]+\.(jpe?g|png|webp)$/i', $nombreSeguro)) {
+            return;
+        }
+        $ruta = dirname(__DIR__, 2) . '/assets/img/productos/' . $nombreSeguro;
+        if (is_file($ruta)) {
+            @unlink($ruta);
+        }
     }
 }

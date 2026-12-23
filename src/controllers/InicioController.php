@@ -17,13 +17,6 @@ class InicioController extends ControladorBase
         $busqueda = trim((string) ($_GET['q'] ?? ''));
         $menu = ProductoModel::agrupados($categoria, $busqueda);
 
-        $variantesSeleccionadas = [];
-        $parametroVariante = $_GET['v'] ?? '';
-        if (is_string($parametroVariante) && $parametroVariante !== '') {
-            $partes = explode(':', $parametroVariante, 2);
-            $variantesSeleccionadas[(int) ($partes[0] ?? 0)] = max(0, (int) ($partes[1] ?? 0));
-        }
-
         $cantidad = 0;
         foreach ($menu as $seccion) {
             $cantidad += count($seccion['items']);
@@ -42,7 +35,6 @@ class InicioController extends ControladorBase
             'categoriaActiva' => $categoria,
             'busqueda' => $busqueda,
             'resumenMenu' => $resumen,
-            'variantesSeleccionadas' => $variantesSeleccionadas,
         ]);
     }
 }

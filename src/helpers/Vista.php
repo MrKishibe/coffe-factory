@@ -25,7 +25,7 @@ class Vista
     {
         $ruta = dirname(__DIR__) . '/view/' . $nombre . '.php';
         if (!is_file($ruta)) {
-            throw new RuntimeException('No existe la vista: ' . $nombre);
+            throw new \RuntimeException('No existe la vista: ' . $nombre);
         }
         return $ruta;
     }

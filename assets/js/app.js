@@ -1,6 +1,6 @@
 /*
- * Mejora progresiva: búsqueda automática.
- * El menú, carrito, usuarios y tasa se procesan en PHP.
+ * Mejora progresiva: búsqueda automática en el menú.
+ * El menú, las imágenes, los usuarios y la tasa BCV se procesan en PHP.
  */
 (function () {
   "use strict";

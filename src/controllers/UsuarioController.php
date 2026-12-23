@@ -11,7 +11,7 @@ class UsuarioController extends ControladorBase
     {
         $this->exigirPersonal();
         $this->mostrar('usuario/listar', [
-            'tituloPagina' => 'Personal — Coffee factory',
+            'tituloPagina' => t('usuario.titulo_pagina'),
             'usuarios' => UsuarioModel::todos(),
         ]);
     }
@@ -26,20 +26,20 @@ class UsuarioController extends ControladorBase
         $contraseña = (string) ($_POST['contraseña'] ?? '');
 
         if ($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-            Sesion::mensaje('error', 'Ingresa un correo válido.');
+            Sesion::mensaje('error', t('usuario.err_correo'));
             $this->redirigir(url('r=usuario/listar'));
         }
         if (strlen($contraseña) < 6) {
-            Sesion::mensaje('error', 'La contraseña debe tener al menos 6 caracteres.');
+            Sesion::mensaje('error', t('usuario.err_clave'));
             $this->redirigir(url('r=usuario/listar'));
         }
         if (UsuarioModel::buscarPorCorreo($correo) !== null) {
-            Sesion::mensaje('error', 'Ese correo ya está registrado.');
+            Sesion::mensaje('error', t('usuario.err_duplicado'));
             $this->redirigir(url('r=usuario/listar'));
         }
 
         UsuarioModel::crear($nombre, $correo, $contraseña);
-        Sesion::mensaje('exito', 'Cuenta de personal creada.');
+        Sesion::mensaje('exito', t('usuario.msg_creado'));
         $this->redirigir(url('r=usuario/listar'));
     }
 
@@ -47,15 +47,17 @@ class UsuarioController extends ControladorBase
     {
         $this->exigirPersonal();
         $this->exigirCsrf();
+
         $id = (int) ($_POST['id'] ?? 0);
         $estatus = (int) ($_POST['estatus'] ?? 1);
         $actual = Sesion::usuario();
         if ($actual !== null && (int) $actual['id'] === $id && $estatus !== 1) {
-            Sesion::mensaje('error', 'No puedes desactivar tu propia cuenta.');
+            Sesion::mensaje('error', t('usuario.err_auto_desactivar'));
             $this->redirigir(url('r=usuario/listar'));
         }
+
         UsuarioModel::cambiarEstatus($id, $estatus === 1 ? 1 : 0);
-        Sesion::mensaje('exito', 'Estatus actualizado.');
+        Sesion::mensaje('exito', t('usuario.msg_estatus'));
         $this->redirigir(url('r=usuario/listar'));
     }
 
@@ -63,13 +65,14 @@ class UsuarioController extends ControladorBase
     {
         $this->exigirPersonal();
         $this->exigirCsrf();
+
         $id = (int) ($_POST['id'] ?? 0);
         $actual = Sesion::usuario();
         if ($id > 0 && ($actual === null || (int) $actual['id'] !== $id)) {
             UsuarioModel::eliminar($id);
-            Sesion::mensaje('exito', 'Usuario eliminado.');
+            Sesion::mensaje('exito', t('usuario.msg_eliminado'));
         } else {
-            Sesion::mensaje('error', 'No puedes eliminar tu propia cuenta.');
+            Sesion::mensaje('error', t('usuario.err_auto_eliminar'));
         }
         $this->redirigir(url('r=usuario/listar'));
     }

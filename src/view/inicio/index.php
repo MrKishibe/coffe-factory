@@ -4,6 +4,5 @@
     'categoriaActiva' => $categoriaActiva,
     'busqueda' => $busqueda,
     'resumenMenu' => $resumenMenu,
-    'variantesSeleccionadas' => $variantesSeleccionadas,
-    'carrito' => $carrito,
+    'tasa' => $tasa,
 ]);

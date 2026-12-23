@@ -37,7 +37,7 @@ abstract class ModeloBase
 
     protected static function existeFila(string $tabla, string $campo, $valor): bool
     {
-        $permitidas = ['categoria', 'producto', 'producto_variante', 'usuario', 'tasa_cambio'];
+        $permitidas = ['categoria', 'producto', 'producto_variante', 'usuario'];
         if (!in_array($tabla, $permitidas, true)) {
             return false;
         }

@@ -2,7 +2,7 @@
 
 namespace CoffeeFactory\Helpers;
 
-/** Sesión, token CSRF y mensajes para el personal. */
+/** Sesión, token CSRF, idioma del panel interno y mensajes para el personal. */
 class Sesion
 {
     public static function iniciar(): void
@@ -50,6 +50,9 @@ class Sesion
 
     public static function entrar(array $usuario): void
     {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
         $_SESSION['usuario'] = [
             'id' => (int) $usuario['id'],
             'nombre' => $usuario['nombre'] ?? null,
@@ -59,6 +62,17 @@ class Sesion
 
     public static function salir(): void
     {
-        unset($_SESSION['usuario']);
+        unset($_SESSION['usuario'], $_SESSION['idioma_admin']);
+    }
+
+    public static function idiomaAdmin(): string
+    {
+        $idioma = $_SESSION['idioma_admin'] ?? 'es';
+        return $idioma === 'zh' ? 'zh' : 'es';
+    }
+
+    public static function establecerIdiomaAdmin(string $idioma): void
+    {
+        $_SESSION['idioma_admin'] = $idioma === 'zh' ? 'zh' : 'es';
     }
 }

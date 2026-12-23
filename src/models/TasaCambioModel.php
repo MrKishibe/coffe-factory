@@ -2,24 +2,19 @@
 
 namespace CoffeeFactory\Models;
 
-use CoffeeFactory\Config\Database;
-
-/** Tasa BCV: se consulta desde PHP y se guarda en la tabla tasa_cambio. */
+/** Tasa BCV: se consulta desde la API con caché temporal en archivo del sistema (sin BD). */
 class TasaCambioModel
 {
     public static function actual(): array
     {
-        $fila = static::consultarUno('SELECT * FROM tasa_cambio ORDER BY idtasa DESC LIMIT 1');
+        $cache = self::leerCache();
         $segundos = (int) configuracion('aplicacion')['segundos_tasa_bcv'];
-        $antiguedad = $fila ? time() - strtotime($fila['consultada_en']) : PHP_INT_MAX;
+        $antiguedad = $cache !== null ? time() - (int) ($cache['guardada_en'] ?? 0) : PHP_INT_MAX;
 
-        if ($fila === null || $antiguedad >= $segundos) {
+        if ($cache === null || $antiguedad >= $segundos) {
             $nueva = self::consultarApi();
             if ($nueva !== null) {
-                Database::execute(
-                    'INSERT INTO tasa_cambio (valor, fuente, consultada_en) VALUES (?, ?, NOW())',
-                    [$nueva['valor'], $nueva['fuente']]
-                );
+                self::guardarCache($nueva);
                 return [
                     'valor' => (float) $nueva['valor'],
                     'fuente' => $nueva['fuente'],
@@ -28,12 +23,16 @@ class TasaCambioModel
             }
         }
 
-        if ($fila !== null) {
-            $fecha = strtotime($fila['consultada_en']);
+        if ($cache !== null && (float) ($cache['valor'] ?? 0) > 0) {
+            $guardadaEn = (int) ($cache['guardada_en'] ?? 0);
+            $vigente = $antiguedad < $segundos;
+
             return [
-                'valor' => (float) $fila['valor'],
-                'fuente' => 'Última tasa guardada • ' . ($fecha ? date('d/m/Y H:i', $fecha) : $fila['consultada_en']),
-                'estatus' => $antiguedad < $segundos ? 'en_linea' : 'guardada',
+                'valor' => (float) $cache['valor'],
+                'fuente' => $vigente
+                    ? (string) ($cache['fuente'] ?? 'Oficial BCV')
+                    : 'Última tasa en caché • ' . ($guardadaEn > 0 ? date('d/m/Y H:i', $guardadaEn) : 'BCV'),
+                'estatus' => $vigente ? 'en_linea' : 'guardada',
             ];
         }
 
@@ -44,12 +43,39 @@ class TasaCambioModel
         ];
     }
 
-    private static function consultarUno(string $sql, array $params = []): ?array
+    private static function rutaCache(): string
     {
-        $sentencia = Database::connect()->prepare($sql);
-        $sentencia->execute($params);
-        $fila = $sentencia->fetch();
-        return $fila === false ? null : $fila;
+        return rtrim(sys_get_temp_dir(), '/\\') . '/coffee_factory_tasa_bcv.json';
+    }
+
+    private static function leerCache(): ?array
+    {
+        $ruta = self::rutaCache();
+        if (!is_file($ruta)) {
+            return null;
+        }
+        $contenido = @file_get_contents($ruta);
+        if ($contenido === false) {
+            return null;
+        }
+        $datos = json_decode($contenido, true);
+        if (!is_array($datos) || (float) ($datos['valor'] ?? 0) <= 0) {
+            return null;
+        }
+        return $datos;
+    }
+
+    private static function guardarCache(array $nueva): void
+    {
+        $payload = json_encode([
+            'valor' => (float) $nueva['valor'],
+            'fuente' => (string) $nueva['fuente'],
+            'guardada_en' => time(),
+        ], JSON_UNESCAPED_UNICODE);
+
+        if ($payload !== false) {
+            @file_put_contents(self::rutaCache(), $payload, LOCK_EX);
+        }
     }
 
     private static function consultarApi(): ?array
@@ -120,7 +146,7 @@ class TasaCambioModel
             ]);
             $cuerpo = curl_exec($manejador);
             $estado = curl_getinfo($manejador, CURLINFO_HTTP_CODE);
-            curl_close($manejador);
+            unset($manejador);
             if ($cuerpo !== false && $estado >= 200 && $estado < 300) {
                 return (string) $cuerpo;
             }

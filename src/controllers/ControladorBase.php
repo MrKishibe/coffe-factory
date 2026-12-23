@@ -5,7 +5,6 @@ namespace CoffeeFactory\Controllers;
 use CoffeeFactory\Helpers\Sesion;
 use CoffeeFactory\Helpers\Vista;
 use CoffeeFactory\Models\CategoriaModel;
-use CoffeeFactory\Models\CarritoModel;
 use CoffeeFactory\Models\TasaCambioModel;
 
 abstract class ControladorBase
@@ -14,20 +13,18 @@ abstract class ControladorBase
     {
         $categorias = CategoriaModel::todos();
         $categoriaActiva = (int) ($_GET['categoria'] ?? 0);
-        $carrito = CarritoModel::items();
         $mensajes = Sesion::consumirMensajes();
 
         $GLOBALS['valores_anteriores'] = $mensajes['anteriores'] ?? [];
 
         $comunes = [
-            'tituloPagina' => 'Coffee factory — Menú y calculadora',
+            'tituloPagina' => 'Coffee factory — Menú',
             'categorias' => $categorias,
             'categoriaActiva' => $categoriaActiva,
             'busqueda' => trim((string) ($_GET['q'] ?? '')),
             'tasa' => TasaCambioModel::actual(),
-            'carrito' => $carrito,
-            'totalesCarrito' => CarritoModel::totales($carrito),
             'usuario' => Sesion::usuario(),
+            'idiomaAdmin' => Sesion::idiomaAdmin(),
             'mensajes' => $mensajes,
         ];
 
@@ -43,7 +40,7 @@ abstract class ControladorBase
     protected function exigirPersonal(): void
     {
         if (Sesion::usuario() === null) {
-            Sesion::mensaje('error', 'Debes ingresar con tu cuenta del personal.');
+            Sesion::mensaje('error', t('auth.err_personal'));
             $this->redirigir(url('r=auth/ingresar'));
         }
     }
@@ -52,8 +49,43 @@ abstract class ControladorBase
     {
         if (!Sesion::verificarCsrf()) {
             http_response_code(419);
-            Sesion::mensaje('error', 'La sesión del formulario venció. Intenta de nuevo.');
-            $this->redirigir(urlActual());
+            Sesion::mensaje('error', t('auth.err_csrf'));
+            $this->redirigir($this->destinoSeguroReferrer());
         }
+    }
+
+    private function destinoSeguroReferrer(): string
+    {
+        $referer = $_SERVER['HTTP_REFERER'] ?? '';
+        if (!is_string($referer) || $referer === '') {
+            return url('r=inicio');
+        }
+
+        $partes = parse_url($referer);
+        if ($partes === false) {
+            return url('r=inicio');
+        }
+
+        $hostActual = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+        $hostReferer = strtolower((string) ($partes['host'] ?? ''));
+        if (isset($partes['port'])) {
+            $hostReferer .= ':' . $partes['port'];
+        }
+        if ($hostReferer !== '' && $hostReferer !== $hostActual) {
+            return url('r=inicio');
+        }
+
+        $ruta = (string) ($partes['path'] ?? '');
+        $consulta = isset($partes['query']) && $partes['query'] !== '' ? '?' . $partes['query'] : '';
+        if ($consulta !== '' && preg_match('#[?&](?:r|url)=[^&]*(?:guardar|eliminar|entrar|salir|idioma|cambiar-estatus)#i', $consulta)) {
+            return url('r=inicio');
+        }
+
+        $destino = $ruta . $consulta;
+        if (!preg_match('#^/[^/\\\\][^\r\n]*$#', $destino)) {
+            return url('r=inicio');
+        }
+
+        return $destino;
     }
 }

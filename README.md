@@ -1,96 +1,90 @@
-# Coffee factory — versión PHP (MVC + MySQL)
+# Coffee factory — Menú Digital (PHP MVC)
 
-Aplicación web para explorar el menú de **Coffee factory** y calcular el consumo total en **USD** y **Bolívares** con la tasa oficial del BCV. Toda la lógica (datos, filtros, carrito, usuarios y tasa de cambio) se ejecuta en **PHP** con arquitectura **MVC**.
+Aplicación web en **PHP 8+ (MVC con Composer PSR-4)** y **MySQL (PDO)** para mostrar la carta de **Coffee factory** con imágenes, nombres, descripciones, variantes y precios referenciales en **USD** y **Bolívares (Bs.)** a tasa oficial del BCV consultada desde API.
 
-> La estructura de carpetas y los nombres de archivos siguen la misma lógica del proyecto **Idealo**: `config/`, `src/controllers`, `src/models`, `src/helpers`, `src/view`, `assets/`, `composer.json` y un `FrontController.php` como punto de entrada.
+## Características principales
 
-## Cambios principales
+- **Carta pública sin carrito:** Consulta rápida por categorías con nombres (incluyendo nombres en chino para Bubble Tea), descripciones, variantes y fotos. La base inicial incluye **90 platillos en 8 categorías** (con 14 variantes adicionales).
+- **Imágenes de platillos:** Subida validada desde el panel de administración (JPG, PNG o WebP, máx. 2 MB; verificación de tipo MIME con `finfo` y respaldo con `getimagesize`) hacia `assets/img/productos/`. Cada tarjeta admite una imagen principal a nivel de platillo (para opciones con rellenos o tamaños se recomienda una foto representativa o grupal).
+- **Tasa BCV solo por API (sin base de datos):** `TasaCambioModel` consulta `ve.dolarapi.com` (con respaldo en `pydolarve.org`) usando cURL o `file_get_contents`, y guarda un caché temporal en archivo del sistema (`sys_get_temp_dir()/coffee_factory_tasa_bcv.json`, 15 min) sin tabla en MySQL ni edición manual.
+- **Panel interno bilingüe (Español / 中文):** El personal autenticado puede alternar el idioma de administración desde la barra superior (`ES` / `中文`). Al activar chino (`zh`), los platillos con `nombrechino` lo muestran como título principal en el listado administrativo.
+- **Búsqueda en tiempo real:** Filtra por nombre, nombre en chino, descripción o variantes.
+- **Diseño editorial responsive:** Paleta cálida crema/espresso/terracota con fuentes `Fraunces`, `Caveat` e `Inter`, cifras tabulares alineadas, líneas punteadas en variantes, fondos SVG por categoría (escritorio y móvil), botón de ingreso en píldora y soporte para `prefers-reduced-motion`.
+- **Seguridad:** Sentencias preparadas PDO, validación CSRF con `hash_equals` en todas las acciones POST, regeneración de sesión al iniciar (`session_regenerate_id`), limpieza de archivos de imagen huérfanos y `.htaccess` tanto en la raíz como en `assets/img/productos/`.
 
-- El menú ya no está escrito en JavaScript: las 8 categorías, **90 platillos y 14 variantes** se guardan en MySQL.
-- Los usuarios se registran, inician sesión y se guardan en la tabla `users` (contraseñas con `password_hash`).
-- Carrito y filtros se manejan en el servidor (sesiones + formularios PHP).
-- La tasa BCV se consulta desde PHP, se guarda en `exchange_rates` y se reutiliza 15 minutos.
-- Panel de administración para crear/editar/eliminar platillos y gestionar roles de usuarios.
-- `menu.txt` contiene todos los platillos por categoría con sus precios en USD.
+## Requisitos
 
-## Estructura
+- **PHP 8.0+** con las extensiones `pdo_mysql` (obligatoria), `curl` (recomendada para consultar la API BCV) y `fileinfo` / `gd` (para validar imágenes).
+- **MySQL / MariaDB** y **Apache** (probado en entorno local con **XAMPP**).
+- **Composer** (opcional: la carpeta `vendor/` ya está incluida para el autoload PSR-4).
 
-```text
-coffe-factory/
-├── index.php                       # Sesión + autoload + FrontController (igual que Idealo)
-├── composer.json                   # Autoload PSR-4: CoffeeFactory\ -> src/, config/
-├── vendor/autoload.php             # Generado por composer dump-autoload
-├── .htaccess
-├── config/
-│   ├── app.php                     # Zona horaria, TTL de la tasa BCV, timeout HTTP
-│   ├── database.php                # namespace CoffeeFactory\Config — class Database
-│   └── coffe_factory.sql           # Esquema + datos iniciales (IMPORTAR)
-├── src/
-│   ├── controllers/                # FrontController.php, HomeController.php,
-│   │                               # AuthController.php, CarritoController.php,
-│   │                               # ProductoController.php, UsuarioController.php
-│   ├── models/                     # ModeloBase.php + *Model.php
-│   ├── helpers/                    # helpers.php, Session.php, View.php
-│   └── view/                       # layouts/, auth/, home/, producto/, usuario/, partials/
-├── assets/
-│   ├── css/{style.css,app.css}     # Diseño original + ajustes PHP
-│   └── js/app.js                   # Solo fondos animados y búsqueda instantánea
-├── menu.txt                        # Listado de platillos y precios por categoría
-└── README.md
-```
+## Instalación local (XAMPP)
 
-## Instalación (XAMPP)
+1. Coloca la carpeta del proyecto dentro de `htdocs` (por ejemplo: `C:\xampp\htdocs\coffe-factory\`).
+2. Inicia **Apache** y **MySQL** en el panel de XAMPP.
+3. Abre **phpMyAdmin**, crea o selecciona la base de datos **`coffe_factory`** (cotejamiento `utf8mb4`) e importa `config/coffe_factory.sql`.
+4. Revisa las credenciales de conexión MySQL en `config/database.php` según tu entorno local.
+5. Verifica que PHP tenga permisos de escritura sobre `assets/img/productos/` para permitir la subida de fotos.
+6. Abre en el navegador `http://localhost/coffe-factory/`.
 
-1. Inicia **Apache** y **MySQL** en XAMPP.
-2. Abre `phpMyAdmin` → selecciona la pestaña **SQL** y pega el contenido de `config/coffe_factory.sql`, o ejecuta:
+> **Nota sobre cambios desde el panel:** Editar descripciones, precios, variantes o fotos desde la página actualiza MySQL en vivo, pero no modifica `config/coffe_factory.sql`. Si quieres respaldar la carta actualizada en el repositorio, exporta la base de datos (o la tabla `producto`) desde phpMyAdmin y reemplaza ese archivo `.sql`.
+
+## Acceso al panel de administración
+
+- **Correo inicial:** `admin@coffe_factory.local` (definido en `config/coffe_factory.sql`).
+- **Contraseña:** Se almacena cifrada con **bcrypt** en la tabla `usuario` (no se guarda en texto plano en el repositorio).
+
+Si necesitas definir o restablecer la contraseña en local:
+
+1. Genera un hash nuevo desde la terminal (en Windows/XAMPP puedes usar `C:\xampp\php\php.exe` en lugar de `php`):
 
    ```bash
-   mysql -u root < config/coffe_factory.sql
+   php -r "echo password_hash('TuNuevaClave', PASSWORD_BCRYPT) . PHP_EOL;"
    ```
 
-   > El script crea la base `coffe_factory` y **recrea las tablas** (borra datos anteriores).
+2. Ejecuta este comando en la pestaña **SQL** de phpMyAdmin sobre la base `coffe_factory`:
 
-3. Si tu MySQL usa otra contraseña, edita `config/database.php` (igual que en Idealo, ahí están las credenciales).
-4. Si moviste el proyecto de carpeta, regenera el autoload:
-
-   ```bash
-   composer dump-autoload
+   ```sql
+   UPDATE `usuario`
+   SET `contraseña` = 'PEGA_AQUI_EL_HASH_GENERADO', `estatus` = 1
+   WHERE `correo` = 'admin@coffe_factory.local';
    ```
-
-5. Visita:
-
-   ```text
-   http://localhost/coffe factory/coffe-factory/
-   ```
-
-   (La carpeta contiene espacios; las URLs se calculan automáticamente.)
-
-## Cuentas de ejemplo
-
-| Rol      | Correo                        | Contraseña  |
-| -------- | ----------------------------- | ----------- |
-| admin    | `admin@coffe_factory.local`   | `admin123`  |
-| cliente  | `cliente@coffe_factory.local` | `cliente123`|
-
-También puedes registrar nuevas cuentas desde **Crear cuenta**. Si ya cambiaste el correo del administrador en tu base de datos, ingresa con ese correo.
 
 ## Rutas principales
 
-El enrutador acepta `?r=...` (o `?url=...`, y también `?controller=...&action=...` como en Idealo).
+El enrutador (`FrontController`) acepta `?r=`, `?url=` o `?controller=&action=`:
 
-| Ruta | Descripción |
-| ---- | ----------- |
-| `index.php?r=home` | Menú completo |
-| `index.php?r=home&cat=bubble-tea` | Filtrar por categoría |
-| `index.php?r=home&q=matcha` | Buscar platillos |
-| `index.php?r=carrito/add` | Agregar al carrito (POST) |
-| `index.php?r=carrito/update` / `carrito/clear` | Ajustar o limpiar carrito (POST) |
-| `index.php?r=auth/login` / `auth/register` | Autenticación |
-| `index.php?r=producto/listar` | ABM de platillos (admin) |
-| `index.php?r=usuario/listar` | Gestión de usuarios (admin) |
+| Ruta                 | Acceso          | Descripción                                                                |
+| :------------------- | :-------------- | :------------------------------------------------------------------------- |
+| `?r=inicio`          | Público         | Carta completa filtrable por categoría y búsqueda (`?categoria=` y `?q=`)  |
+| `?r=auth/ingresar`   | Público         | Inicio de sesión para el personal                                          |
+| `?r=auth/idioma`     | Personal (POST) | Cambia el idioma del panel (`es` / `zh`)                                   |
+| `?r=auth/salir`      | Personal (POST) | Cierra la sesión y restablece el idioma                                    |
+| `?r=producto/listar` | Personal        | Alta, edición (incluyendo descripción e imagen) y eliminación de platillos |
+| `?r=usuario/listar`  | Personal        | Gestión de cuentas del personal (crear, activar/desactivar, eliminar)      |
 
-## Notas
+## Estructura del proyecto
 
-- Los precios en Bolívares se calculan con la última tasa obtenida de `ve.dolarapi.com` o `pydolarve.org`; si falla la conexión se usa la última tasa guardada.
-- Los formularios incluyen token CSRF y todas las acciones sensibles se validan en el servidor.
-- `assets/js/app.js` es solo una mejora progresiva: sin él, la aplicación sigue funcionando (los filtros, variantes y carrito usan formularios y enlaces PHP).
+```text
+coffe-factory/
+├── assets/
+│   ├── css/                # style.css (paleta base) y app.css (layout MVC y acabado visual)
+│   ├── img/productos/      # Imágenes subidas desde el admin (.htaccess bloquea PHP)
+│   └── js/app.js           # Búsqueda automática con debounce
+├── config/
+│   ├── aplicacion.php      # Zona horaria, tiempo de caché temporal y timeout HTTP
+│   ├── coffe_factory.sql   # Esquema e inserción inicial (base de datos: coffe_factory)
+│   └── database.php        # Conexión PDO
+├── src/
+│   ├── controllers/        # FrontController, ControladorBase, Inicio, Auth, Producto, Usuario
+│   ├── helpers/            # funciones.php (incluye t() ES/ZH), Sesion.php, Vista.php
+│   ├── models/             # ModeloBase, Categoria, Producto, Fondo, TasaCambio, Usuario
+│   └── view/               # layouts, inicio, auth, partials (menu, backgrounds), producto, usuario
+├── vendor/                 # Autoload PSR-4 de Composer
+├── .htaccess
+├── .nojekyll
+├── composer.json
+├── index.php
+├── menu.txt                # Referencia en texto plano del menú
+└── README.md
+```

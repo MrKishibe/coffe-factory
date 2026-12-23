@@ -83,15 +83,31 @@ class ProductoModel extends ModeloBase
         );
     }
 
-    public static function todosParaAdmin(): array
+    public static function todosParaAdmin(string $vista = 'activos'): array
     {
+        $where = $vista === 'inactivos' ? 'p.estatus = 0' : 'p.estatus = 1';
         return static::consultarTodos(
             "SELECT p.*, c.nombrecategoria,
                     (SELECT COUNT(*) FROM producto_variante v WHERE v.idproducto = p.idproducto) AS total_variantes
              FROM producto p
              INNER JOIN categoria c ON c.idcategoria = p.idcategoria
+             WHERE $where
              ORDER BY c.posicion, p.posicion, p.idproducto"
         );
+    }
+
+    public static function contarPorEstatus(): array
+    {
+        $fila = static::consultarUno(
+            "SELECT 
+                SUM(CASE WHEN estatus = 1 THEN 1 ELSE 0 END) AS activos,
+                SUM(CASE WHEN estatus = 0 THEN 1 ELSE 0 END) AS inactivos
+             FROM producto"
+        );
+        return [
+            'activos' => (int) ($fila['activos'] ?? 0),
+            'inactivos' => (int) ($fila['inactivos'] ?? 0),
+        ];
     }
 
     public static function guardar(array $datos): int
@@ -179,6 +195,11 @@ class ProductoModel extends ModeloBase
                 [$idproducto, $variante['nombre'], $variante['precio'], $indice]
             );
         }
+    }
+
+    public static function cambiarEstatus(int $idproducto, int $estatus): void
+    {
+        static::ejecutar('UPDATE producto SET estatus = ? WHERE idproducto = ?', [$estatus, $idproducto]);
     }
 
     public static function eliminar(int $idproducto): void

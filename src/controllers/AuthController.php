@@ -10,9 +10,9 @@ class AuthController extends ControladorBase
     public function ingresar(): void
     {
         if (Sesion::usuario() !== null) {
-            $this->redirigir(url('r=inicio'));
+            $this->redirigir(url('r=dashboard'));
         }
-        $this->mostrar('auth/ingresar', ['tituloPagina' => 'Ingresar — Coffee factory']);
+        $this->mostrar('auth/ingresar', ['tituloPagina' => 'Ingresar - Coffee factory']);
     }
 
     public function entrar(): void
@@ -32,7 +32,7 @@ class AuthController extends ControladorBase
         Sesion::entrar($usuario);
         UsuarioModel::actualizarIngreso((int) $usuario['id']);
         Sesion::mensaje('exito', t('auth.msg_bienvenida', [':nombre' => ($usuario['nombre'] ?: $usuario['correo'])]));
-        $this->redirigir(url('r=inicio'));
+        $this->redirigir(url('r=dashboard'));
     }
 
     public function idioma(): void
@@ -47,7 +47,7 @@ class AuthController extends ControladorBase
         if ($volver !== '' && preg_match('#^/[^/\\\\][^\r\n]*$#', $volver)) {
             $this->redirigir($volver);
         }
-        $this->redirigir(url('r=producto/listar'));
+        $this->redirigir(url('r=dashboard'));
     }
 
     public function salir(): void

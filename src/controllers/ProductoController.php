@@ -5,6 +5,7 @@ namespace CoffeeFactory\Controllers;
 use CoffeeFactory\Helpers\Sesion;
 use CoffeeFactory\Models\CategoriaModel;
 use CoffeeFactory\Models\ProductoModel;
+use CoffeeFactory\Models\TasaCambioModel;
 
 class ProductoController extends ControladorBase
 {
@@ -12,24 +13,21 @@ class ProductoController extends ControladorBase
     {
         $this->exigirPersonal();
 
-        $idEditar = (int) ($_GET['editar'] ?? 0);
-        $editando = $idEditar > 0 ? ProductoModel::buscar($idEditar) : null;
-        $variantesTexto = '';
-
-        if ($editando !== null) {
-            $lineas = [];
-            foreach (ProductoModel::variantes($idEditar) as $variante) {
-                $lineas[] = $variante['nombre'] . '|' . number_format((float) $variante['precio'], 2, '.', '');
-            }
-            $variantesTexto = implode("\n", $lineas);
+        $vista = (string) ($_GET['vista'] ?? 'activos');
+        if (!in_array($vista, ['activos', 'inactivos'], true)) {
+            $vista = 'activos';
         }
 
+        $productos = ProductoModel::todosParaAdmin($vista);
+        $conteos = ProductoModel::contarPorEstatus();
+
         $this->mostrar('producto/listar', [
-            'tituloPagina' => t('producto.titulo_pagina'),
-            'productos' => ProductoModel::todosParaAdmin(),
-            'editando' => $editando,
-            'variantesTexto' => $variantesTexto,
+            'tituloPagina' => 'Gestión de menú - Coffee factory',
+            'productos' => $productos,
             'listaCategorias' => CategoriaModel::todos(),
+            'vista' => $vista,
+            'conteosProductos' => $conteos,
+            'tasa' => TasaCambioModel::actual(),
         ]);
     }
 
@@ -47,6 +45,10 @@ class ProductoController extends ControladorBase
         $variantesTexto = trim((string) ($_POST['variantes'] ?? ''));
         $estatus = isset($_POST['estatus']) ? 1 : 0;
         $quitarImagen = isset($_POST['quitar_imagen']) && $_POST['quitar_imagen'] === '1';
+        $vista = (string) ($_POST['vista'] ?? 'activos');
+        if (!in_array($vista, ['activos', 'inactivos'], true)) {
+            $vista = 'activos';
+        }
 
         $anteriores = [
             'idproducto' => $idproducto,
@@ -61,14 +63,14 @@ class ProductoController extends ControladorBase
 
         $existente = $idproducto > 0 ? ProductoModel::buscar($idproducto) : null;
         if ($idproducto > 0 && $existente === null) {
-            $this->redirigir(url('r=producto/listar'));
+            $this->redirigir(url('r=producto/listar&vista=' . $vista));
         }
 
         $variantes = leerVariantes($variantesTexto);
         $precio = null;
 
         if ($variantes === [] && (!is_numeric($precioTexto) || (float) $precioTexto < 0)) {
-            $this->volverConError(t('producto.err_precio'), $anteriores);
+            $this->volverConError(t('producto.err_precio'), $anteriores, $vista);
         }
         if ($variantes !== []) {
             $precio = null;
@@ -77,13 +79,13 @@ class ProductoController extends ControladorBase
         }
 
         if ($nombre === '') {
-            $this->volverConError(t('producto.err_nombre'), $anteriores);
+            $this->volverConError(t('producto.err_nombre'), $anteriores, $vista);
         }
         if (!CategoriaModel::existe($idcategoria)) {
-            $this->volverConError(t('producto.err_categoria'), $anteriores);
+            $this->volverConError(t('producto.err_categoria'), $anteriores, $vista);
         }
 
-        $resultadoImagen = $this->procesarImagenSubida($anteriores);
+        $resultadoImagen = $this->procesarImagenSubida($anteriores, $vista);
         $imagenActual = $existente['imagen'] ?? null;
 
         if ($resultadoImagen['subida']) {
@@ -114,23 +116,29 @@ class ProductoController extends ControladorBase
         }
 
         Sesion::mensaje('exito', $idproducto > 0 ? t('producto.msg_actualizado') : t('producto.msg_creado'));
-        $this->redirigir(url('r=producto/listar'));
+        $this->redirigir(url('r=producto/listar&vista=' . $vista));
     }
 
-    public function eliminar(): void
+    public function cambiarEstatus(): void
     {
         $this->exigirPersonal();
         $this->exigirCsrf();
 
         $idproducto = (int) ($_POST['idproducto'] ?? 0);
-        if ($idproducto > 0) {
-            ProductoModel::eliminar($idproducto);
-            Sesion::mensaje('exito', t('producto.msg_eliminado'));
+        $estatus = (int) ($_POST['estatus'] ?? 0) === 1 ? 1 : 0;
+        $vista = (string) ($_POST['vista'] ?? 'activos');
+        if (!in_array($vista, ['activos', 'inactivos'], true)) {
+            $vista = 'activos';
         }
-        $this->redirigir(url('r=producto/listar'));
+
+        if ($idproducto > 0 && ProductoModel::buscar($idproducto) !== null) {
+            ProductoModel::cambiarEstatus($idproducto, $estatus);
+            Sesion::mensaje('exito', $estatus === 1 ? t('producto.msg_habilitado') : t('producto.msg_inhabilitado'));
+        }
+        $this->redirigir(url('r=producto/listar&vista=' . $vista));
     }
 
-    private function procesarImagenSubida(array $anteriores): array
+    private function procesarImagenSubida(array $anteriores, string $vista): array
     {
         $archivo = $_FILES['imagen'] ?? null;
         if ($archivo === null || !isset($archivo['error']) || $archivo['error'] === UPLOAD_ERR_NO_FILE) {
@@ -138,13 +146,13 @@ class ProductoController extends ControladorBase
         }
 
         if ($archivo['error'] !== UPLOAD_ERR_OK) {
-            $this->volverConError(t('producto.err_imagen'), $anteriores);
+            $this->volverConError(t('producto.err_subida'), $anteriores, $vista);
         }
 
         $tmp = (string) ($archivo['tmp_name'] ?? '');
         $tamano = (int) ($archivo['size'] ?? 0);
         if ($tmp === '' || !is_uploaded_file($tmp) || $tamano <= 0 || $tamano > 2 * 1024 * 1024) {
-            $this->volverConError(t('producto.err_imagen'), $anteriores);
+            $this->volverConError(t('producto.err_imagen'), $anteriores, $vista);
         }
 
         $mime = '';
@@ -162,27 +170,28 @@ class ProductoController extends ControladorBase
             'image/webp' => 'webp',
         ];
         if (!isset($extensiones[$mime]) || @getimagesize($tmp) === false) {
-            $this->volverConError(t('producto.err_imagen'), $anteriores);
+            $this->volverConError(t('producto.err_imagen'), $anteriores, $vista);
         }
 
         $directorio = dirname(__DIR__, 2) . '/assets/img/productos';
         if (!is_dir($directorio) && !@mkdir($directorio, 0755, true) && !is_dir($directorio)) {
-            $this->volverConError(t('producto.err_subida'), $anteriores);
+            $this->volverConError(t('producto.err_subida'), $anteriores, $vista);
         }
 
         $nombre = 'prod_' . bin2hex(random_bytes(8)) . '.' . $extensiones[$mime];
         if (!move_uploaded_file($tmp, $directorio . '/' . $nombre)) {
-            $this->volverConError(t('producto.err_subida'), $anteriores);
+            $this->volverConError(t('producto.err_subida'), $anteriores, $vista);
         }
 
         return ['subida' => true, 'nombre' => $nombre];
     }
 
-    private function volverConError(string $mensaje, array $anteriores): void
+    private function volverConError(string $mensaje, array $anteriores, string $vista = 'activos'): void
     {
         Sesion::mensaje('error', $mensaje);
         Sesion::mensaje('anteriores', $anteriores);
         $editar = (int) ($anteriores['idproducto'] ?? 0);
-        $this->redirigir(url('r=producto/listar' . ($editar > 0 ? '&editar=' . $editar : '')));
+        $this->redirigir(url('r=producto/listar&vista=' . urlencode($vista) . ($editar > 0 ? '&editar=' . $editar : '')));
     }
 }
+

@@ -1,20 +1,35 @@
-/* Paleta original y reset base de Coffee factory */
 :root {
-  --bg-cream: #f5f1e7;
-  --bg-card: rgba(253, 251, 245, 0.86);
-  --bg-card-solid: #fdfbf5;
-  --bg-pill: #ece6d8;
-  --espresso: #33261d;
-  --espresso-soft: #5c493c;
-  --espresso-muted: #8a7768;
-  --terracotta: #a67b5b;
-  --terracotta-dark: #8c6244;
-  --art-tan: #a8784c;
-  --art-brown: #543a2e;
-  --border-line: rgba(51, 38, 29, 0.15);
-  --border-strong: rgba(51, 38, 29, 0.35);
-  --shadow-sm: 0 2px 8px rgba(51, 38, 29, 0.05);
-  --shadow-md: 0 8px 24px rgba(51, 38, 29, 0.09);
+  /* Paleta Coffee Factory (obligatoria) */
+  --bg-cream: #F7F2EA;
+  --bg-card: rgba(255, 255, 255, 0.96);
+  --bg-card-solid: #FFFFFF;
+  --bg-pill: #F1EAE0;
+  --espresso: #24160E;
+  --espresso-soft: #4A2C16;
+  --espresso-muted: #7A6A58;
+  --terracotta: #9D8266;
+  --terracotta-dark: #4A2C16;
+  --art-tan: #9D8266;
+  --art-brown: #4A2C16;
+  --border-line: #E6DDD0;
+  --border-strong: #D6C8B6;
+  --shadow-sm: 0 2px 8px rgba(36, 22, 14, 0.05);
+  --shadow-md: 0 10px 28px rgba(36, 22, 14, 0.09);
+
+  /* Aliases para el panel admin */
+  --cf-dark: #24160E;
+  --cf-primary: #4A2C16;
+  --cf-primary-hover: #3A2211;
+  --cf-accent: #9D8266;
+  --cf-bg: #F7F2EA;
+  --cf-white: #FFFFFF;
+  --cf-border: #E6DDD0;
+  --cf-text: #24160E;
+  --cf-text-muted: #7A6A58;
+  --cf-success: #1F7A4C;
+  --cf-success-bg: #E8F5EE;
+  --cf-danger: #C0392B;
+  --cf-danger-bg: #FDECEA;
 }
 
 * {

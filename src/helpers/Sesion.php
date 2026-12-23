@@ -45,7 +45,14 @@ class Sesion
 
     public static function usuario(): ?array
     {
-        return $_SESSION['usuario'] ?? null;
+        $usuario = $_SESSION['usuario'] ?? null;
+        if (!is_array($usuario) || !isset($usuario['id'])) {
+            if ($usuario !== null) {
+                unset($_SESSION['usuario']);
+            }
+            return null;
+        }
+        return $usuario;
     }
 
     public static function entrar(array $usuario): void

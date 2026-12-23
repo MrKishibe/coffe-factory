@@ -23,11 +23,11 @@ class InicioController extends ControladorBase
         }
 
         if ($busqueda !== '') {
-            $resumen = 'Mostrando ' . $cantidad . ' resultado(s)';
+            $resumen = t('menu.resultados', [':n' => $cantidad]);
         } elseif ($categoria === 0) {
-            $resumen = 'Explora todo el menú';
+            $resumen = t('menu.explora_todo');
         } else {
-            $resumen = 'Filtrado por categoría';
+            $resumen = t('menu.filtrado');
         }
 
         $this->mostrar('inicio/index', [

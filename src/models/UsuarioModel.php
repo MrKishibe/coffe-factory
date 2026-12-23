@@ -12,24 +12,62 @@ class UsuarioModel extends ModeloBase
         );
     }
 
-    public static function todos(): array
+    public static function buscarPorId(int $id): ?array
     {
-        return static::consultarTodos(
-            'SELECT id, correo, nombre, estatus, ultimo_ingreso FROM usuario ORDER BY id'
+        return static::consultarUno(
+            'SELECT id, correo, nombre, estatus, ultimo_ingreso FROM usuario WHERE id = ?',
+            [$id]
         );
     }
 
-    public static function crear(string $nombre, string $correo, string $contraseña): int
+    public static function todos(string $vista = 'activos'): array
+    {
+        $where = $vista === 'inactivos' ? 'estatus = 0' : 'estatus = 1';
+        return static::consultarTodos(
+            "SELECT id, correo, nombre, estatus, ultimo_ingreso FROM usuario WHERE $where ORDER BY id"
+        );
+    }
+
+    public static function contarPorEstatus(): array
+    {
+        $fila = static::consultarUno(
+            "SELECT 
+                SUM(CASE WHEN estatus = 1 THEN 1 ELSE 0 END) AS activos,
+                SUM(CASE WHEN estatus = 0 THEN 1 ELSE 0 END) AS inactivos
+             FROM usuario"
+        );
+        return [
+            'activos' => (int) ($fila['activos'] ?? 0),
+            'inactivos' => (int) ($fila['inactivos'] ?? 0),
+        ];
+    }
+
+    public static function crear(string $nombre, string $correo, string $contrasena): int
     {
         static::ejecutar(
-            'INSERT INTO usuario (correo, contraseña, nombre, estatus) VALUES (?, ?, ?, 1)',
+            'INSERT INTO usuario (correo, `contraseña`, nombre, estatus) VALUES (?, ?, ?, 1)',
             [
                 mb_strtolower(trim($correo)),
-                password_hash($contraseña, PASSWORD_DEFAULT),
+                password_hash($contrasena, PASSWORD_DEFAULT),
                 trim($nombre),
             ]
         );
         return (int) static::conexion()->lastInsertId();
+    }
+
+    public static function actualizar(int $id, string $nombre, string $correo, ?string $contrasena = null): void
+    {
+        if ($contrasena !== null && $contrasena !== '') {
+            static::ejecutar(
+                'UPDATE usuario SET nombre = ?, correo = ?, `contraseña` = ? WHERE id = ?',
+                [trim($nombre), mb_strtolower(trim($correo)), password_hash($contrasena, PASSWORD_DEFAULT), $id]
+            );
+            return;
+        }
+        static::ejecutar(
+            'UPDATE usuario SET nombre = ?, correo = ? WHERE id = ?',
+            [trim($nombre), mb_strtolower(trim($correo)), $id]
+        );
     }
 
     public static function actualizarIngreso(int $id): void

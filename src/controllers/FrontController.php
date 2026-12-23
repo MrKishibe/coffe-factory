@@ -17,8 +17,10 @@ class FrontController
     private const PERMITIDOS = [
         'InicioController',
         'AuthController',
+        'DashboardController',
         'ProductoController',
         'UsuarioController',
+        'CategoriaController',
     ];
 
     public function __construct()
@@ -57,9 +59,13 @@ class FrontController
                 'inicio' => 'InicioController',
                 'home' => 'InicioController',
                 'auth' => 'AuthController',
+                'dashboard' => 'DashboardController',
+                'panel' => 'DashboardController',
                 'producto' => 'ProductoController',
                 'usuario' => 'UsuarioController',
                 'admin' => 'ProductoController',
+                'categoria' => 'CategoriaController',
+                'categorias' => 'CategoriaController',
             ];
             $this->controller = $mapa[$alias] ?? ucfirst($segmentos[0]) . 'Controller';
         }
@@ -103,10 +109,10 @@ class FrontController
             . '<title>Error 404</title>'
             . '<link rel="stylesheet" href="' . esc(recurso('css/style.css')) . '">'
             . '<link rel="stylesheet" href="' . esc(recurso('css/app.css')) . '">'
-            . '</head><body><div class="auth-card"><h1 class="page-title">Error 404</h1>'
+            . '</head><body class="auth-body"><div class="auth-page"><div class="auth-card"><h1 class="page-title">Error 404</h1>'
             . '<p class="page-subtitle">' . esc($mensaje) . '</p>'
-            . '<a class="btn btn-primary" href="' . esc(url('r=inicio')) . '">Volver al menú</a>'
-            . '</div></body></html>';
+            . '<p class="form-note"><a href="' . esc(url('r=inicio')) . '">Volver al menú</a></p>'
+            . '</div></div></body></html>';
         exit;
     }
 }

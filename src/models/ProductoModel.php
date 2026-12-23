@@ -78,9 +78,38 @@ class ProductoModel extends ModeloBase
     public static function variantes(int $idproducto): array
     {
         return static::consultarTodos(
-            'SELECT * FROM producto_variante WHERE estatus = 1 AND idproducto = ? ORDER BY posicion, idvariante',
+            'SELECT idvariante, idproducto, nombre, precio, estatus, posicion
+             FROM producto_variante
+             WHERE estatus = 1 AND idproducto = ?
+             ORDER BY posicion ASC, idvariante ASC',
             [$idproducto]
         );
+    }
+
+    public static function variantesPorProductos(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn ($id) => $id > 0)));
+        if ($ids === []) {
+            return [];
+        }
+        $marcadores = implode(',', array_fill(0, count($ids), '?'));
+        $filas = static::consultarTodos(
+            "SELECT idvariante, idproducto, nombre, precio, estatus, posicion
+             FROM producto_variante
+             WHERE estatus = 1 AND idproducto IN ($marcadores)
+             ORDER BY idproducto ASC, posicion ASC, idvariante ASC",
+            $ids
+        );
+        $mapa = [];
+        foreach ($filas as $fila) {
+            $mapa[(int) $fila['idproducto']][] = [
+                'idvariante' => (int) $fila['idvariante'],
+                'nombre' => (string) $fila['nombre'],
+                'precio' => number_format((float) $fila['precio'], 2, '.', ''),
+                'posicion' => (int) $fila['posicion'],
+            ];
+        }
+        return $mapa;
     }
 
     public static function todosParaAdmin(string $vista = 'activos'): array
@@ -88,7 +117,7 @@ class ProductoModel extends ModeloBase
         $where = $vista === 'inactivos' ? 'p.estatus = 0' : 'p.estatus = 1';
         return static::consultarTodos(
             "SELECT p.*, c.nombrecategoria,
-                    (SELECT COUNT(*) FROM producto_variante v WHERE v.idproducto = p.idproducto) AS total_variantes
+                    (SELECT COUNT(*) FROM producto_variante v WHERE v.idproducto = p.idproducto AND v.estatus = 1) AS total_variantes
              FROM producto p
              INNER JOIN categoria c ON c.idcategoria = p.idcategoria
              WHERE $where
@@ -188,13 +217,134 @@ class ProductoModel extends ModeloBase
 
     public static function guardarVariantes(int $idproducto, array $variantes): void
     {
-        static::ejecutar('DELETE FROM producto_variante WHERE idproducto = ?', [$idproducto]);
-        foreach ($variantes as $indice => $variante) {
+        static::sincronizarVariantes($idproducto, $variantes);
+    }
+
+    /**
+     * Sincroniza las variantes de un producto:
+     * - Si $variantes está vacío, elimina todas las variantes del producto.
+     * - Actualiza las existentes (idvariante válido), inserta las nuevas y elimina las removidas.
+     * - Asigna posicion de 1 a 4 y estatus = 1.
+     */
+    public static function sincronizarVariantes(int $idproducto, array $variantes): void
+    {
+        if ($variantes === []) {
+            static::ejecutar('DELETE FROM producto_variante WHERE idproducto = ?', [$idproducto]);
+            return;
+        }
+
+        $existentesFilas = static::consultarTodos(
+            'SELECT idvariante FROM producto_variante WHERE idproducto = ?',
+            [$idproducto]
+        );
+        $existentes = array_map('intval', array_column($existentesFilas, 'idvariante'));
+        $existentesMap = array_flip($existentes);
+
+        $idsConservados = [];
+        foreach (array_values($variantes) as $indice => $variante) {
+            $idVariante = (int) ($variante['idvariante'] ?? 0);
+            $nombre = trim((string) ($variante['nombre'] ?? ''));
+            $precio = max(0.0, (float) ($variante['precio'] ?? 0));
+            $posicion = $indice + 1;
+
+            if ($idVariante > 0 && isset($existentesMap[$idVariante])) {
+                static::ejecutar(
+                    'UPDATE producto_variante
+                     SET nombre = ?, precio = ?, estatus = 1, posicion = ?
+                     WHERE idvariante = ? AND idproducto = ?',
+                    [$nombre, $precio, $posicion, $idVariante, $idproducto]
+                );
+                $idsConservados[] = $idVariante;
+            } else {
+                static::ejecutar(
+                    'INSERT INTO producto_variante (idproducto, nombre, precio, estatus, posicion)
+                     VALUES (?, ?, ?, 1, ?)',
+                    [$idproducto, $nombre, $precio, $posicion]
+                );
+                $idsConservados[] = (int) static::conexion()->lastInsertId();
+            }
+        }
+
+        if ($idsConservados !== []) {
+            $marcadores = implode(',', array_fill(0, count($idsConservados), '?'));
             static::ejecutar(
-                'INSERT INTO producto_variante (idproducto, nombre, precio, posicion) VALUES (?, ?, ?, ?)',
-                [$idproducto, $variante['nombre'], $variante['precio'], $indice]
+                "DELETE FROM producto_variante WHERE idproducto = ? AND idvariante NOT IN ($marcadores)",
+                array_merge([$idproducto], $idsConservados)
             );
         }
+    }
+
+    /**
+     * Guarda un producto y sincroniza sus variantes de forma atómica con transacción.
+     * Solo borra la imagen anterior del disco después del commit.
+     */
+    public static function guardarConVariantes(array $datos, array $variantes): array
+    {
+        $pdo = static::conexion();
+        $idproducto = (int) ($datos['idproducto'] ?? 0);
+        $tieneImagen = array_key_exists('imagen', $datos);
+        $imagenNueva = ($tieneImagen && ($datos['imagen'] ?? '') !== '') ? basename((string) $datos['imagen']) : null;
+        $imagenAnterior = null;
+
+        $pdo->beginTransaction();
+        try {
+            if ($idproducto > 0) {
+                if ($tieneImagen) {
+                    $filaAnt = static::consultarUno('SELECT imagen FROM producto WHERE idproducto = ?', [$idproducto]);
+                    $imagenAnterior = $filaAnt['imagen'] ?? null;
+                }
+                $nombrechino = ($datos['nombrechino'] ?? '') !== '' ? $datos['nombrechino'] : null;
+                $descripcion = ($datos['descripcion'] ?? '') !== '' ? $datos['descripcion'] : null;
+
+                if ($tieneImagen) {
+                    static::ejecutar(
+                        'UPDATE producto SET idcategoria = ?, nombre = ?, nombrechino = ?, descripcion = ?,
+                         imagen = ?, precio = ?, estatus = ? WHERE idproducto = ?',
+                        [
+                            $datos['idcategoria'],
+                            $datos['nombre'],
+                            $nombrechino,
+                            $descripcion,
+                            $imagenNueva,
+                            $datos['precio'],
+                            $datos['estatus'],
+                            $idproducto,
+                        ]
+                    );
+                } else {
+                    static::ejecutar(
+                        'UPDATE producto SET idcategoria = ?, nombre = ?, nombrechino = ?, descripcion = ?,
+                         precio = ?, estatus = ? WHERE idproducto = ?',
+                        [
+                            $datos['idcategoria'],
+                            $datos['nombre'],
+                            $nombrechino,
+                            $descripcion,
+                            $datos['precio'],
+                            $datos['estatus'],
+                            $idproducto,
+                        ]
+                    );
+                }
+                $idGuardado = $idproducto;
+            } else {
+                $idGuardado = self::guardar($datos);
+            }
+
+            self::sincronizarVariantes($idGuardado, $variantes);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        if ($tieneImagen && !empty($imagenAnterior) && $imagenAnterior !== $imagenNueva) {
+            self::borrarArchivoImagen((string) $imagenAnterior);
+        }
+
+        return ['idproducto' => $idGuardado, 'imagen_anterior' => $imagenAnterior];
     }
 
     public static function cambiarEstatus(int $idproducto, int $estatus): void

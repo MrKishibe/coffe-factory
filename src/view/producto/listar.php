@@ -1,23 +1,19 @@
 <?php
 /** @var array $productos */
+/** @var array $variantesPorProducto */
 /** @var array $listaCategorias */
+/** @var int $estatusFiltro */
 /** @var string $vista */
 /** @var array $conteosProductos */
 /** @var array $tasa */
 
-$esInactivos = ($vista ?? 'activos') === 'inactivos';
+$estatusActual = isset($estatusFiltro) ? (int) $estatusFiltro : (($vista ?? 'activos') === 'inactivos' ? 0 : 1);
+$esInactivos = $estatusActual === 0;
 $totalActivos = (int) ($conteosProductos['activos'] ?? 0);
 $totalInactivos = (int) ($conteosProductos['inactivos'] ?? 0);
 $tieneTasa = !empty($tasa['valor']) && (float) $tasa['valor'] > 0;
 $valorTasa = $tieneTasa ? (float) $tasa['valor'] : null;
-
-function variantesTextoProducto(int $idproducto): string {
-    $lineas = [];
-    foreach (\CoffeeFactory\Models\ProductoModel::variantes($idproducto) as $v) {
-        $lineas[] = $v['nombre'] . '|' . number_format((float) $v['precio'], 2, '.', '');
-    }
-    return implode("\n", $lineas);
-}
+$mapaVariantes = $variantesPorProducto ?? [];
 ?>
 
 <div class="page-head page-head-row">
@@ -27,10 +23,14 @@ function variantesTextoProducto(int $idproducto): string {
     <p class="page-lead"><?= esc(t('comun.productos_sub')) ?></p>
   </div>
   <div class="page-head-actions">
-    <a class="btn btn-secondary" href="<?= esc(url('r=producto/listar&vista=' . ($esInactivos ? 'activos' : 'inactivos'))) ?>">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-      <?= esc($esInactivos ? t('comun.ver_activos') : t('comun.ver_inhabilitados')) ?>
-      <span class="btn-count"><?= $esInactivos ? $totalActivos : $totalInactivos ?></span>
+    <a class="btn <?= $esInactivos ? 'btn-filter-active' : 'btn-secondary' ?>" href="<?= esc(url('r=producto/listar&estatus=' . ($esInactivos ? 1 : 0))) ?>" aria-pressed="<?= $esInactivos ? 'true' : 'false' ?>">
+      <?php if ($esInactivos): ?>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+        <?= esc(t('comun.ver_habilitados')) ?> (<?= $totalActivos ?>)
+      <?php else: ?>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        <?= esc(t('comun.ver_inhabilitados')) ?> (<?= $totalInactivos ?>)
+      <?php endif; ?>
     </a>
     <button type="button" class="btn btn-primary" id="btnNuevoProducto">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -91,7 +91,8 @@ function variantesTextoProducto(int $idproducto): string {
         <?php foreach ($productos as $producto): ?>
           <?php
             $thumbUrl = imagenProductoUrl($producto['imagen'] ?? null);
-            $variantesTxt = variantesTextoProducto((int) $producto['idproducto']);
+            $varsProducto = $mapaVariantes[(int) $producto['idproducto']] ?? [];
+            $variantesJson = json_encode($varsProducto, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
             $precioValor = $producto['precio'] !== null ? number_format((float) $producto['precio'], 2, '.', '') : '';
             $precioNum = $producto['precio'] !== null ? (float) $producto['precio'] : null;
             $nombreBusca = mb_strtolower($producto['nombre'] . ' ' . ($producto['nombrechino'] ?? '') . ' ' . ($producto['nombrecategoria'] ?? ''));
@@ -158,7 +159,7 @@ function variantesTextoProducto(int $idproducto): string {
                   data-nombrechino="<?= esc((string) ($producto['nombrechino'] ?? '')) ?>"
                   data-descripcion="<?= esc((string) ($producto['descripcion'] ?? '')) ?>"
                   data-precio="<?= esc($precioValor) ?>"
-                  data-variantes="<?= esc($variantesTxt) ?>"
+                  data-variantes="<?= esc($variantesJson) ?>"
                   data-estatus="<?= (int) $producto['estatus'] ?>"
                   data-imagen="<?= esc((string) ($thumbUrl ?? '')) ?>"
                 >
@@ -207,11 +208,11 @@ function variantesTextoProducto(int $idproducto): string {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 1 1 6 0"/></svg>
         </span>
         <div>
-          <h3 class="modal-title" id="modalProductoTitulo">Registrar producto</h3>
-          <p class="modal-subtitle" id="modalProductoSub">Completa la información del producto para agregarlo al menú.</p>
+          <h3 class="modal-title" id="modalProductoTitulo"><?= esc(t('js.modal_producto_nuevo_titulo')) ?></h3>
+          <p class="modal-subtitle" id="modalProductoSub"><?= esc(t('js.modal_producto_nuevo_sub')) ?></p>
         </div>
       </div>
-      <button type="button" class="modal-close modal-close-light" data-modal-close="modalProducto" aria-label="Cerrar">
+      <button type="button" class="modal-close modal-close-light" data-modal-close="modalProducto" aria-label="<?= esc(t('comun.cerrar')) ?>">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
@@ -219,13 +220,13 @@ function variantesTextoProducto(int $idproducto): string {
       <div class="modal-body">
         <?= campoCsrf() ?>
         <input type="hidden" name="idproducto" id="prod_idproducto" value="" />
-        <input type="hidden" name="vista" value="<?= esc($vista) ?>" />
+        <input type="hidden" name="estatus_filtro" value="<?= $estatusActual ?>" />
 
         <div class="form-grid">
           <label class="field">
-            <span>Categoría <span class="req">*</span></span>
+            <span><?= esc(t('comun.categoria')) ?> <span class="req">*</span></span>
             <select class="input" name="idcategoria" id="prod_idcategoria" required>
-              <option value=""><?= esc(idiomaAdmin()==="zh" ? "请选择分类" : "Selecciona una categoría") ?></option>
+              <option value=""><?= esc(t('producto.selecciona_categoria')) ?></option>
               <?php foreach ($listaCategorias as $categoria): ?>
                 <option value="<?= (int) $categoria['idcategoria'] ?>"><?= esc($categoria['nombrecategoria']) ?></option>
               <?php endforeach; ?>
@@ -233,80 +234,110 @@ function variantesTextoProducto(int $idproducto): string {
           </label>
 
           <label class="field">
-            <span><?= esc(idiomaAdmin()==="zh" ? "产品名称" : "Nombre del producto") ?> <span class="req">*</span></span>
-            <input class="input" type="text" name="nombre" id="prod_nombre" placeholder="<?= esc(idiomaAdmin()==="zh" ? "例如：香草拿铁" : "Ej: Latte vainilla") ?>" required />
+            <span><?= esc(t('producto.nombre_producto')) ?> <span class="req">*</span></span>
+            <input class="input" type="text" name="nombre" id="prod_nombre" placeholder="<?= esc(t('producto.nombre_producto_ph')) ?>" required />
           </label>
 
           <label class="field">
-            <span>Nombre opcional (secundario)</span>
-            <input class="input" type="text" name="nombrechino" id="prod_nombrechino" placeholder="<?= esc(idiomaAdmin()==="zh" ? "例如：可选名称/翻译" : "Ej: nombre alterno / traducción") ?>" />
+            <span><?= esc(t('producto.nombre_opcional')) ?></span>
+            <input class="input" type="text" name="nombrechino" id="prod_nombrechino" placeholder="<?= esc(t('producto.nombre_opcional_ph')) ?>" />
           </label>
 
-          <label class="field">
-            <span><?= esc(idiomaAdmin()==="zh" ? "价格（USD）" : "Precio (USD)") ?> <span class="req">*</span></span>
-            <input class="input" type="number" step="0.01" min="0" name="precio" id="prod_precio" placeholder="0.00" />
-            <span class="field-hint"><?= $valorTasa ? 'Equivalente BCV: ' . esc(number_format($valorTasa, 2, ',', '.')) . ' Bs por USD.' : 'La tasa BCV no está disponible ahora; se calculará al mostrarse.' ?></span>
-          </label>
-
-          <label class="field field-full">
-            <span><?= esc(idiomaAdmin()==="zh" ? "规格 / 选项（可选）" : "Variantes / Opciones (opcional)") ?></span>
-            <textarea class="input input-area" name="variantes" id="prod_variantes" rows="3" placeholder="<?= esc(idiomaAdmin()==="zh" ? "每行一个。格式：名称|价格&#10;例如：小杯|2.00&#10;大杯|3.50" : "Una por línea. Formato: Nombre|precio&#10;Ej: Pequeño|2.00&#10;Grande|3.50") ?>"></textarea>
-            <span class="field-hint"><?= esc(idiomaAdmin()==="zh" ? "如果产品有规格，可留空基础价格，并在此处定义每个选项。" : "Si el producto tiene variantes, puedes dejar el precio base vacío y definir cada opción aquí.") ?></span>
+          <label class="field" id="prod_precio_wrap">
+            <span><?= esc(t('producto.precio_usd')) ?> <span class="req">*</span></span>
+            <input class="input" type="number" step="0.01" min="0" name="precio" id="prod_precio" placeholder="0.00" required />
+            <span class="field-hint"><?= $valorTasa ? esc(t('producto.tasa_equivalente', [':tasa' => number_format($valorTasa, 2, ',', '.')])) : esc(t('producto.tasa_no_disponible')) ?></span>
           </label>
 
           <div class="field field-full">
-            <span class="field-label"><?= esc(idiomaAdmin()==="zh" ? "产品图片" : "Imagen del producto") ?></span>
+            <div class="toggle-box variants-toggle-box">
+              <div class="toggle-box-text">
+                <span class="toggle-box-title"><?= esc(t('producto.tiene_variantes')) ?></span>
+                <span class="toggle-box-hint"><?= esc(t('producto.tiene_variantes_hint')) ?></span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" name="tiene_variantes" value="1" id="prod_tiene_variantes" />
+                <span class="switch-slider"></span>
+                <span class="switch-label" id="prod_tiene_variantes_label"><?= esc(idiomaAdmin() === 'zh' ? '否' : 'No') ?></span>
+              </label>
+            </div>
+
+            <div class="variants-panel" id="prod_variantes_block" hidden>
+              <div class="variants-panel-head">
+                <div>
+                  <span class="variants-panel-title"><?= esc(t('producto.variantes_lista_titulo')) ?></span>
+                  <span class="variants-panel-sub"><?= esc(t('producto.variantes_lista_sub')) ?></span>
+                </div>
+                <span class="variants-counter" id="prod_variantes_count">1 / 4</span>
+              </div>
+
+              <div class="variants-rows" id="prod_variantes_list"></div>
+
+              <div class="variants-panel-foot">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnAgregarVariante">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="btn-icon"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <?= esc(t('producto.agregar_variante')) ?>
+                </button>
+                <span class="variants-max-msg" id="prod_variantes_max_msg" role="status" hidden>
+                  <?= esc(t('producto.max_variantes')) ?>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field field-full">
+            <span class="field-label"><?= esc(t('comun.imagen')) ?></span>
             <div class="upload-box">
               <div class="upload-preview" id="prod_preview_box">
-                <img id="prod_preview_img" src="" alt="Vista previa" class="upload-preview-img" />
+                <img id="prod_preview_img" src="" alt="<?= esc(t('producto.vista_previa')) ?>" class="upload-preview-img" />
                 <span class="upload-preview-placeholder" id="prod_preview_placeholder">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
                 </span>
               </div>
               <div class="upload-meta">
-                <p class="upload-title">Sube una imagen del producto</p>
-                <p class="upload-hint">JPG, PNG o WEBP · Máx. 2 MB. Se mostrará en el menú público.</p>
+                <p class="upload-title"><?= esc(t('producto.imagen_titulo')) ?></p>
+                <p class="upload-hint"><?= esc(t('producto.imagen_hint')) ?></p>
                 <div class="upload-actions">
                   <label class="btn btn-secondary btn-sm upload-btn" for="prod_imagen">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    Subir foto
+                    <?= esc(t('producto.subir_foto')) ?>
                   </label>
                   <input class="upload-input" type="file" name="imagen" id="prod_imagen" accept="image/jpeg,image/png,image/webp" />
-                  <span class="upload-filename" id="prod_filename"><?= esc(idiomaAdmin()==="zh" ? "未选择文件" : "Ningún archivo seleccionado") ?></span>
+                  <span class="upload-filename" id="prod_filename"><?= esc(t('js.sin_archivo')) ?></span>
                 </div>
                 <label class="check-field upload-remove" id="prod_quitar_wrap" style="display:none;">
                   <input type="checkbox" name="quitar_imagen" value="1" id="prod_quitar_imagen" />
-                  <span><?= esc(idiomaAdmin()==="zh" ? "移除当前图片" : "Quitar imagen actual") ?></span>
+                  <span><?= esc(t('producto.quitar_imagen')) ?></span>
                 </label>
               </div>
             </div>
           </div>
 
           <label class="field field-full">
-            <span><?= esc(t("comun.descripcion")) ?></span>
-            <textarea class="input input-area" name="descripcion" id="prod_descripcion" rows="3" placeholder="<?= esc(idiomaAdmin()==="zh" ? "简要描述产品（可选）" : "Describe brevemente el producto (opcional)") ?>"></textarea>
+            <span><?= esc(t('comun.descripcion')) ?></span>
+            <textarea class="input input-area" name="descripcion" id="prod_descripcion" rows="3" placeholder="<?= esc(t('producto.descripcion_ph')) ?>"></textarea>
           </label>
 
           <div class="field field-full">
-            <span class="field-label"><?= esc(t("comun.disponibilidad")) ?></span>
+            <span class="field-label"><?= esc(t('comun.disponibilidad')) ?></span>
             <div class="toggle-box">
               <div class="toggle-box-text">
-                <span class="toggle-box-title">Producto activo en el menú</span>
-                <span class="toggle-box-hint">Si lo desactivas, no se mostrará a los clientes (podrás habilitarlo después).</span>
+                <span class="toggle-box-title"><?= esc(t('producto.activo_titulo')) ?></span>
+                <span class="toggle-box-hint"><?= esc(t('producto.activo_hint')) ?></span>
               </div>
               <label class="switch">
                 <input type="checkbox" name="estatus" value="1" id="prod_estatus" checked />
                 <span class="switch-slider"></span>
-                <span class="switch-label" id="prod_estatus_label"><?= esc(t("comun.activo")) ?></span>
+                <span class="switch-label" id="prod_estatus_label"><?= esc(t('comun.activo')) ?></span>
               </label>
             </div>
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-modal-close="modalProducto"><?= esc(t("comun.cancelar")) ?></button>
+        <button type="button" class="btn btn-secondary" data-modal-close="modalProducto"><?= esc(t('comun.cancelar')) ?></button>
         <button type="submit" class="btn btn-primary" id="btnGuardarProducto">
-          <span id="btnGuardarProductoText">Registrar producto</span>
+          <span id="btnGuardarProductoText"><?= esc(t('comun.registrar_producto')) ?></span>
         </button>
       </div>
     </form>
@@ -335,7 +366,7 @@ function variantesTextoProducto(int $idproducto): string {
         <?= campoCsrf() ?>
         <input type="hidden" name="idproducto" id="toggle_prod_id" />
         <input type="hidden" name="estatus" id="toggle_prod_estatus" />
-        <input type="hidden" name="vista" value="<?= esc($vista) ?>" />
+        <input type="hidden" name="estatus_filtro" value="<?= $estatusActual ?>" />
         <p class="confirm-note" id="modalToggleProdNote"></p>
       </div>
       <div class="modal-footer">

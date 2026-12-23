@@ -150,7 +150,7 @@ $valorTasa = $tieneTasa ? (float) $tasa['valor'] : null;
           <span class="status-item-text"><?= (int) $productosOcultos > 0 ? esc(t('comun.tienes') . ' ' . (int) $productosOcultos . ' ' . t('comun.productos_ocultos_puedes')) : esc(t('comun.no_hay_inhabilitados')) ?></span>
         </div>
         <?php if ((int)$productosOcultos > 0): ?>
-          <a class="status-link" href="<?= esc(url('r=producto/listar&vista=inactivos')) ?>"><?= esc(t('comun.ver')) ?></a>
+          <a class="status-link" href="<?= esc(url('r=producto/listar&estatus=0')) ?>"><?= esc(t('comun.ver')) ?></a>
         <?php endif; ?>
       </div>
       <div class="status-item">

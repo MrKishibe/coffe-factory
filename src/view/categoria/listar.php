@@ -1,12 +1,14 @@
 <?php
 /** @var array $categorias */
+/** @var int $estatusFiltro */
 /** @var string $vista */
 /** @var array $conteosCategorias */
-$vistaActual = $vista ?? 'activos';
+$estatusActual = isset($estatusFiltro) ? (int) $estatusFiltro : (($vista ?? 'activos') === 'inactivos' ? 0 : 1);
+$esInactivos = $estatusActual === 0;
 $conteos = $conteosCategorias ?? ['activos' => 0, 'inactivos' => 0];
+$totalActivas = (int) ($conteos['activos'] ?? 0);
+$totalInactivas = (int) ($conteos['inactivos'] ?? 0);
 $total = count($categorias);
-$activas = 0;
-foreach ($categorias as $c) { if ((int)($c['estatus'] ?? 0) === 1) $activas++; }
 ?>
 <div class="page-head page-head-row">
   <div>
@@ -17,16 +19,20 @@ foreach ($categorias as $c) { if ((int)($c['estatus'] ?? 0) === 1) $activas++; }
   <div class="page-head-actions">
     <a class="btn btn-secondary" href="<?= esc(url('r=producto/listar')) ?>">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 1 1 6 0"/></svg>
-      <?= esc(idiomaAdmin() === 'zh' ? '查看产品' : 'Ver productos') ?>
+      <?= esc(t('comun.ver_productos')) ?>
     </a>
-    <a class="btn <?= $vistaActual === 'inactivos' ? 'btn-primary' : 'btn-secondary' ?>" href="<?= esc(url('r=categoria/listar&vista=' . ($vistaActual === 'inactivos' ? 'activos' : 'inactivos'))) ?>">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
-      <?= esc($vistaActual === 'inactivos' ? t('categoria.ver_activas') : t('categoria.ver_inhabilitadas')) ?>
-      <span class="btn-count"><?= (int) ($vistaActual === 'inactivos' ? ($conteos['activos'] ?? 0) : ($conteos['inactivos'] ?? 0)) ?></span>
+    <a class="btn <?= $esInactivos ? 'btn-filter-active' : 'btn-secondary' ?>" href="<?= esc(url('r=categoria/listar&estatus=' . ($esInactivos ? 1 : 0))) ?>" aria-pressed="<?= $esInactivos ? 'true' : 'false' ?>">
+      <?php if ($esInactivos): ?>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+        <?= esc(t('comun.ver_habilitados')) ?> (<?= $totalActivas ?>)
+      <?php else: ?>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        <?= esc(t('comun.ver_inhabilitados')) ?> (<?= $totalInactivas ?>)
+      <?php endif; ?>
     </a>
     <button type="button" class="btn btn-primary" id="btnAbrirCategoriaModal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" class="btn-icon"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      + <?= esc(t('categoria.nueva')) ?>
+      <?= esc(t('categoria.nueva')) ?>
     </button>
   </div>
 </div>
@@ -34,7 +40,10 @@ foreach ($categorias as $c) { if ((int)($c['estatus'] ?? 0) === 1) $activas++; }
 <section class="panel-card">
   <div class="table-toolbar">
     <div class="table-toolbar-left">
-      <span class="table-card-meta" style="font-size:.86rem;color:#7A6A58;font-weight:600;"><?= $total ?> <?= esc(idiomaAdmin() === 'zh' ? '个分类' : 'categoría(s)') ?> · <?= $activas ?> <?= esc(t('categoria.estado_activa')) ?></span>
+      <span class="table-card-meta" style="font-size:.86rem;color:#7A6A58;font-weight:600;">
+        <?= $total ?> <?= esc(t('comun.categoria_s')) ?> ·
+        <?= esc($esInactivos ? t('categoria.estado_inactiva') : t('categoria.estado_activa')) ?>
+      </span>
     </div>
     <div class="table-toolbar-right">
       <label class="show-entries">
@@ -72,8 +81,8 @@ foreach ($categorias as $c) { if ((int)($c['estatus'] ?? 0) === 1) $activas++; }
             <td colspan="4" class="table-empty">
               <div class="empty-block">
                 <span class="empty-block-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v4M6.3 6.3l2.8 2.8M2 12h4M6.3 17.7l2.8-2.8M12 22v-4M17.7 17.7l-2.8-2.8M22 12h-4M17.7 6.3l-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg></span>
-                <span class="empty-block-title"><?= esc($vistaActual === 'inactivos' ? t('categoria.vacia_inactivos') : t('categoria.vacia_activos')) ?></span>
-                <span class="empty-block-text"><?= esc($vistaActual === 'inactivos' ? t('categoria.vacia_inactivos_txt') : t('categoria.subtitulo')) ?></span>
+                <span class="empty-block-title"><?= esc($esInactivos ? t('categoria.vacia_inactivos') : t('categoria.vacia_activos')) ?></span>
+                <span class="empty-block-text"><?= esc($esInactivos ? t('categoria.vacia_inactivos_txt') : t('categoria.subtitulo')) ?></span>
               </div>
             </td>
           </tr>
@@ -109,7 +118,7 @@ foreach ($categorias as $c) { if ((int)($c['estatus'] ?? 0) === 1) $activas++; }
                 </button>
                 <button
                   type="button"
-                  class="icon-btn <?= $activa ? 'icon-btn-danger' : 'icon-btn-success' ?> js-toggle-categoria"
+                  class="icon-btn <?= $activa ? 'danger' : 'success' ?> js-toggle-categoria"
                   title="<?= esc($activa ? t('comun.inhabilitar') : t('comun.habilitar')) ?>"
                   aria-label="<?= esc($activa ? t('comun.inhabilitar') : t('comun.habilitar')) ?>"
                   data-id="<?= (int) $cat['idcategoria'] ?>"
@@ -131,7 +140,7 @@ foreach ($categorias as $c) { if ((int)($c['estatus'] ?? 0) === 1) $activas++; }
     </table>
   </div>
   <div class="table-footer">
-    <div class="table-info" id="categoriasTableInfo" data-label-showing="<?= esc(t('comun.mostrando')) ?>" data-label-to="<?= esc(t('comun.a')) ?>" data-label-of="<?= esc(t('comun.de_total')) ?>" data-label-records="<?= esc(t('comun.registros_total')) ?>"></div>
+    <div class="table-info" id="categoriasTableInfo" data-label-showing="<?= esc(t('comun.mostrando')) ?>" data-label-to="<?= esc(t('comun.a')) ?>" data-label-of="<?= esc(t('comun.de_total')) ?>" data-label-records="<?= esc(t('comun.registros_total')) ?>" data-label-prev="<?= esc(t('comun.anterior')) ?>" data-label-next="<?= esc(t('comun.siguiente')) ?>"></div>
     <div class="table-pagination" id="categoriasPagination"></div>
   </div>
 </section>
@@ -158,7 +167,7 @@ foreach ($categorias as $c) { if ((int)($c['estatus'] ?? 0) === 1) $activas++; }
       <div class="modal-body">
         <?= campoCsrf() ?>
         <input type="hidden" name="idcategoria" id="catId" value="0" />
-        <input type="hidden" name="vista" value="<?= esc($vistaActual) ?>" />
+        <input type="hidden" name="estatus_filtro" value="<?= $estatusActual ?>" />
 
         <label class="field">
           <span><?= esc(t('categoria.nombre')) ?> <span class="req">*</span></span>
@@ -200,7 +209,7 @@ foreach ($categorias as $c) { if ((int)($c['estatus'] ?? 0) === 1) $activas++; }
         <?= campoCsrf() ?>
         <input type="hidden" name="idcategoria" id="catEstatusId" value="0" />
         <input type="hidden" name="estatus" id="catEstatusValor" value="0" />
-        <input type="hidden" name="vista" value="<?= esc($vistaActual) ?>" />
+        <input type="hidden" name="estatus_filtro" value="<?= $estatusActual ?>" />
         <p class="confirm-note" id="modalCategoriaEstatusNota"></p>
       </div>
       <div class="modal-footer">

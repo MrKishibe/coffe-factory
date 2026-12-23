@@ -19,7 +19,7 @@ $idActual = $usuarioActual ? (int) $usuarioActual['id'] : 0;
   <div class="page-head-actions">
     <a class="btn btn-secondary" href="<?= esc(url('r=usuario/listar&vista=' . ($esInactivos ? 'activos' : 'inactivos'))) ?>">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-      <?= $esInactivos ? '<?= esc(t("comun.ver_activos")) ?>' : '<?= esc(t("comun.ver_inhabilitados")) ?>' ?>
+      <?= esc($esInactivos ? t('comun.ver_activos') : t('comun.ver_inhabilitados')) ?>
       <span class="btn-count"><?= $esInactivos ? $totalActivos : $totalInactivos ?></span>
     </a>
     <button type="button" class="btn btn-primary" id="btnNuevoUsuario">
@@ -70,8 +70,8 @@ $idActual = $usuarioActual ? (int) $usuarioActual['id'] : 0;
             <td colspan="5" class="table-empty">
               <div class="empty-block">
                 <span class="empty-block-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
-                <span class="empty-block-title"><?= $esInactivos ? '<?= esc(t("comun.no_hay_usuarios_inhab")) ?>' : '<?= esc(t("comun.no_hay_usuarios")) ?>' ?></span>
-                <span class="empty-block-text"><?= $esInactivos ? '<?= esc(t("comun.usuarios_inhabilitados_aparecen")) ?>' : '<?= esc(t("comun.registra_personal")) ?>' ?></span>
+                <span class="empty-block-title"><?= esc($esInactivos ? t('comun.no_hay_usuarios_inhab') : t('comun.no_hay_usuarios')) ?></span>
+                <span class="empty-block-text"><?= esc($esInactivos ? t('comun.usuarios_inhabilitados_aparecen') : t('comun.registra_personal')) ?></span>
               </div>
             </td>
           </tr>

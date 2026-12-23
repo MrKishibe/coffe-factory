@@ -46,7 +46,7 @@ class CategoriaModel extends ModeloBase
         $nombre = trim((string) ($datos['nombrecategoria'] ?? ''));
         $estatus = (int) ($datos['estatus'] ?? 1) === 1 ? 1 : 0;
 
-        $bd = static::bd();
+        $bd = static::conexion();
         if ($id > 0) {
             $sentencia = $bd->prepare('UPDATE categoria SET nombrecategoria = ?, estatus = ? WHERE idcategoria = ?');
             $sentencia->execute([$nombre, $estatus, $id]);
@@ -62,7 +62,6 @@ class CategoriaModel extends ModeloBase
 
     public static function cambiarEstatus(int $idcategoria, int $estatus): void
     {
-        $sentencia = static::bd()->prepare('UPDATE categoria SET estatus = ? WHERE idcategoria = ?');
-        $sentencia->execute([(int) ($estatus === 1), $idcategoria]);
+        static::ejecutar('UPDATE categoria SET estatus = ? WHERE idcategoria = ?', [$estatus === 1 ? 1 : 0, $idcategoria]);
     }
 }

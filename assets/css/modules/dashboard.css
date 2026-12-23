@@ -1,0 +1,262 @@
+/* ===========================================
+   Coffee factory — Módulo: dashboard, KPIs, paneles y menú embebido
+   =========================================== */
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 1200px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi-card {
+  background: #FFFFFF;
+  border: 1px solid #E6DDD0;
+  border-radius: 16px;
+  padding: 22px 20px;
+  box-shadow: 0 2px 8px rgba(36, 22, 14, .04);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.kpi-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kpi-label {
+  font-size: .8rem;
+  font-weight: 700;
+  color: #7A6A58;
+}
+
+.kpi-value {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 800;
+  color: #24160E;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-note {
+  font-size: .78rem;
+  color: #7A6A58;
+  line-height: 1.5;
+}
+
+.kpi-note-good {
+  color: #1F7A4C;
+  font-weight: 700;
+}
+
+.kpi-note-warn {
+  color: #C0392B;
+  font-weight: 700;
+}
+
+.kpi-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  flex: 0 0 auto;
+  background: #F7F2EA;
+  color: #9D8266;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kpi-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.kpi-icon-muted {
+  background: #FDECEA;
+  color: #C0392B;
+}
+
+/* ---------- Paneles ---------- */
+.panel-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+  .panel-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-card {
+  background: #FFFFFF;
+  border: 1px solid #E6DDD0;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(36, 22, 14, .04);
+  overflow: hidden;
+}
+
+.panel-card-head {
+  padding: 20px 22px;
+  border-bottom: 1px solid #E6DDD0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.panel-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #24160E;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+}
+
+.panel-card-sub {
+  margin: 5px 0 0;
+  font-size: .8rem;
+  color: #7A6A58;
+  line-height: 1.5;
+}
+
+/* ---------- Lista de estado rápido ---------- */
+.status-list {
+  padding: 8px 0;
+}
+
+.status-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 22px;
+  border-bottom: 1px solid #F0EAE2;
+}
+
+.status-item:last-child {
+  border-bottom: 0;
+}
+
+.status-item-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.status-item-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.status-icon-ok {
+  background: #E8F5EE;
+  color: #1F7A4C;
+}
+
+.status-icon-info {
+  background: #F7F2EA;
+  color: #9D8266;
+}
+
+.status-icon-warn {
+  background: #FDECEA;
+  color: #C0392B;
+}
+
+.status-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.status-item-title {
+  display: block;
+  font-size: .86rem;
+  font-weight: 700;
+  color: #24160E;
+  margin-bottom: 3px;
+}
+
+.status-item-text {
+  display: block;
+  font-size: .78rem;
+  line-height: 1.55;
+  color: #7A6A58;
+}
+
+.status-link {
+  font-size: .78rem;
+  font-weight: 700;
+  color: #4A2C16;
+  text-decoration: none;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.status-link:hover {
+  text-decoration: underline;
+  color: #24160E;
+}
+
+/* ---------- Vista previa de menú dentro del panel ---------- */
+.panel-card-menu {
+  padding: 0;
+}
+
+.panel-menu-toolbar {
+  padding: 20px 22px;
+  border-bottom: 1px solid #E6DDD0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #FCFAF7;
+}
+
+.panel-menu-toolbar .search-form {
+  max-width: 100%;
+}
+
+.cat-nav-embedded {
+  padding-bottom: 2px;
+}
+
+.panel-menu-body {
+  padding: 22px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FCFAF7 100%);
+}
+
+.panel-menu-body .menu-meta {
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .panel-menu-toolbar {
+    padding: 16px;
+  }
+  .panel-menu-body {
+    padding: 16px;
+  }
+}

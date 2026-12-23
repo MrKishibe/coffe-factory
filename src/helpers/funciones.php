@@ -451,6 +451,17 @@ function diccionarioTraducciones(): array
             'js.confirm_inhabilitar_cat' => '¿Quieres inhabilitar la categoría "{nombre}"?',
             'js.nota_habilitar_cat' => 'La categoría volverá a estar activa.',
             'js.nota_inhabilitar_cat' => 'La categoría dejará de mostrarse como activa, pero no se borrará. Podrás habilitarla de nuevo.',
+
+            // validaciones cliente (ES)
+            'val.requerido' => 'El campo :campo es obligatorio.',
+            'val.min_len' => 'El campo :campo debe tener al menos :min caracteres.',
+            'val.correo' => 'Ingresa un correo electrónico válido.',
+            'val.numero_positivo' => 'El campo :campo debe ser un número válido mayor o igual a 0.',
+            'val.imagen_tipo' => 'La imagen debe ser JPG, PNG o WebP.',
+            'val.imagen_tamano' => 'La imagen no debe superar los :max MB.',
+            'val.campo_generico' => 'este campo',
+            'val.si' => 'Sí',
+            'val.no' => 'No',
         ],
         'zh' => [
             'admin.saludo' => '你好，',
@@ -783,6 +794,17 @@ function diccionarioTraducciones(): array
             'js.confirm_inhabilitar_cat' => '确定要停用分类“{nombre}”吗？',
             'js.nota_habilitar_cat' => '该分类将恢复为启用状态。',
             'js.nota_inhabilitar_cat' => '该分类将不再显示为启用状态，但不会被删除。您可以稍后重新启用。',
+
+            // validaciones cliente (ZH)
+            'val.requerido' => ':campo 为必填项。',
+            'val.min_len' => ':campo 至少需要 :min 个字符。',
+            'val.correo' => '请输入有效的电子邮箱地址。',
+            'val.numero_positivo' => ':campo 必须是大于或等于 0 的有效数字。',
+            'val.imagen_tipo' => '图片格式必须为 JPG、PNG 或 WebP。',
+            'val.imagen_tamano' => '图片大小不能超过 :max MB。',
+            'val.campo_generico' => '此项',
+            'val.si' => '是',
+            'val.no' => '否',
         ],
     ];
 

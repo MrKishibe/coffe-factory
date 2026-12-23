@@ -1,0 +1,155 @@
+/**
+ * Coffee factory — Motor centralizado de validaciones (ES / 中文).
+ */
+
+import { qsa, t } from "./dom.js";
+
+const DEFAULT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function labelOrDefault(label) {
+  return label && String(label).trim() !== "" ? String(label).trim() : t("val.campo_generico");
+}
+
+export function required(value, label) {
+  const str = String(value ?? "").trim();
+  if (str === "") {
+    return t("val.requerido", { ":campo": labelOrDefault(label) });
+  }
+  return null;
+}
+
+export function minLength(value, min, label) {
+  const str = String(value ?? "");
+  if (str.length < min) {
+    return t("val.min_len", { ":campo": labelOrDefault(label), ":min": min });
+  }
+  return null;
+}
+
+export function email(value) {
+  const str = String(value ?? "").trim();
+  if (str === "" || !EMAIL_RE.test(str)) {
+    return t("val.correo");
+  }
+  return null;
+}
+
+export function positiveNumber(value, label) {
+  const raw = String(value ?? "").trim().replace(",", ".");
+  if (raw === "") {
+    return t("val.numero_positivo", { ":campo": labelOrDefault(label) });
+  }
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0) {
+    return t("val.numero_positivo", { ":campo": labelOrDefault(label) });
+  }
+  return null;
+}
+
+export function imageFile(file, options = {}) {
+  if (!file) return null;
+  const maxMB = options.maxMB ?? 2;
+  const types = Array.isArray(options.types) && options.types.length > 0
+    ? options.types
+    : DEFAULT_IMAGE_TYPES;
+
+  if (!types.includes(file.type)) {
+    return t("val.imagen_tipo");
+  }
+  if (file.size <= 0 || file.size > maxMB * 1024 * 1024) {
+    return t("val.imagen_tamano", { ":max": maxMB });
+  }
+  return null;
+}
+
+function getErrorContainer(input) {
+  if (!input) return null;
+  const uploadBox = input.closest(".upload-box");
+  if (uploadBox) return uploadBox.parentElement || uploadBox;
+  return input.closest(".variant-field") || input.closest(".field") || input.parentElement;
+}
+
+export function showFieldError(input, message) {
+  if (!input) return;
+  clearFieldError(input);
+
+  input.classList.add("is-invalid");
+  input.setAttribute("aria-invalid", "true");
+
+  const uploadBox = input.closest(".upload-box");
+  if (uploadBox) {
+    uploadBox.classList.add("is-invalid");
+  }
+
+  const container = getErrorContainer(input);
+  if (!container) return;
+
+  const err = document.createElement("span");
+  err.className = "field-error";
+  err.setAttribute("role", "alert");
+  err.textContent = message;
+  err.dataset.errorFor = input.id || input.name || "";
+  container.appendChild(err);
+}
+
+export function clearFieldError(input) {
+  if (!input) return;
+  input.classList.remove("is-invalid");
+  input.removeAttribute("aria-invalid");
+
+  const uploadBox = input.closest(".upload-box");
+  if (uploadBox) {
+    uploadBox.classList.remove("is-invalid");
+  }
+
+  const container = getErrorContainer(input);
+  if (!container) return;
+
+  const key = input.id || input.name || "";
+  qsa(".field-error", container).forEach((el) => {
+    if (!key || el.dataset.errorFor === key) {
+      el.remove();
+    }
+  });
+}
+
+export function clearFormErrors(form) {
+  if (!form) return;
+  qsa(".is-invalid", form).forEach((el) => {
+    el.classList.remove("is-invalid");
+    el.removeAttribute("aria-invalid");
+  });
+  qsa(".field-error", form).forEach((el) => el.remove());
+}
+
+/**
+ * Valida un formulario según una lista de reglas:
+ * [{ input: HTMLInputElement, check: () => string|null }, ...]
+ * Muestra errores inline, enfoca el primer campo inválido y devuelve true/false.
+ */
+export function validateForm(form, rules) {
+  clearFormErrors(form);
+  let firstInvalid = null;
+
+  rules.forEach((rule) => {
+    const input = rule && rule.input;
+    if (!input || input.disabled) return;
+    const message = typeof rule.check === "function" ? rule.check(input) : null;
+    if (message) {
+      showFieldError(input, message);
+      if (!firstInvalid) firstInvalid = input;
+    }
+  });
+
+  if (firstInvalid) {
+    try {
+      firstInvalid.focus();
+    } catch (_err) {
+      // Campo de archivo oculto o no enfocable.
+    }
+    return false;
+  }
+
+  return true;
+}

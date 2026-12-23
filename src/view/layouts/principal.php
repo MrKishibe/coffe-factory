@@ -362,6 +362,6 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
   </div>
 
   <script>window.CF_I18N = <?= tDiccionarioJs() ?>;</script>
-  <script src="<?= esc(recurso('js/app.js')) ?>?v=<?= urlencode((string) @filemtime(dirname(__DIR__, 3) . '/assets/js/app.js')) ?>"></script>
+  <script type="module" src="<?= esc(recurso('js/app.js')) ?>?v=<?= urlencode((string) @filemtime(dirname(__DIR__, 3) . '/assets/js/app.js')) ?>"></script>
 </body>
 </html>

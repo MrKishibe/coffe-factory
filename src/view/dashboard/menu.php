@@ -58,6 +58,7 @@
         'busqueda' => $busqueda,
         'resumenMenu' => $resumenMenu,
         'tasa' => $tasa,
+        'rutaMenu' => 'dashboard/menu',
     ]); ?>
   </div>
 </section>

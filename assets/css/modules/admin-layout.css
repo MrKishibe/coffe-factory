@@ -3,30 +3,36 @@
    =========================================== */
 
 body.admin-body {
-  background: #F7F2EA;
+  background: #f7f2ea;
   overflow-x: hidden;
 }
 
 .admin-shell {
   display: flex;
   min-height: 100vh;
-  background: #F7F2EA;
+  min-height: 100dvh;
+  background: #f7f2ea;
 }
 
 /* ---------- Sidebar ---------- */
 .admin-sidebar {
   width: 280px;
   flex: 0 0 280px;
-  background: #24160E;
-  color: #F7F2EA;
+  box-sizing: border-box;
+  background: #24160e;
+  color: #f7f2ea;
   display: flex;
   flex-direction: column;
-  padding: 22px 18px 18px;
+  padding: 22px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   position: sticky;
   top: 0;
   align-self: flex-start;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 40;
 }
 
@@ -38,6 +44,7 @@ body.admin-body {
   padding: 6px 6px 22px;
   border-bottom: 1px solid rgba(230, 221, 208, 0.14);
   margin-bottom: 18px;
+  flex-shrink: 0;
 }
 
 .sidebar-logo {
@@ -54,7 +61,7 @@ body.admin-body {
   height: 42px;
   border-radius: 12px;
   background: rgba(157, 130, 102, 0.18);
-  color: #D8C3A8;
+  color: #d8c3a8;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -71,14 +78,14 @@ body.admin-body {
   font-family: "Fraunces", Georgia, serif;
   font-size: 1.45rem;
   line-height: 1.1;
-  color: #F7F2EA;
+  color: #f7f2ea;
   font-weight: 700;
 }
 
 .sidebar-logo-name em {
   font-family: "Caveat", cursive;
   font-style: normal;
-  color: #D8C3A8;
+  color: #d8c3a8;
   font-size: 1.15em;
   font-weight: 600;
 }
@@ -86,10 +93,10 @@ body.admin-body {
 .sidebar-logo-sub {
   display: block;
   margin-top: 4px;
-  font-size: .72rem;
-  letter-spacing: .08em;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(247, 242, 234, .62);
+  color: rgba(247, 242, 234, 0.62);
   font-weight: 600;
 }
 
@@ -98,9 +105,9 @@ body.admin-body {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   background: transparent;
-  color: #F7F2EA;
+  color: #f7f2ea;
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -115,15 +122,19 @@ body.admin-body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sidebar-section-label {
   margin: 16px 10px 8px;
-  font-size: .68rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(247, 242, 234, .45);
+  color: rgba(247, 242, 234, 0.45);
 }
 
 .sidebar-link {
@@ -132,22 +143,25 @@ body.admin-body {
   gap: 12px;
   padding: 11px 12px;
   border-radius: 12px;
-  color: rgba(247, 242, 234, .78);
+  color: rgba(247, 242, 234, 0.78);
   text-decoration: none;
-  font-size: .88rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  transition: background-color .18s ease, color .18s ease, transform .18s ease;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .sidebar-link:hover {
-  background: rgba(255, 255, 255, .06);
-  color: #F7F2EA;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f7f2ea;
 }
 
 .sidebar-link.is-active {
-  background: rgba(157, 130, 102, .22);
-  color: #F7F2EA;
-  box-shadow: inset 3px 0 0 #9D8266;
+  background: rgba(157, 130, 102, 0.22);
+  color: #f7f2ea;
+  box-shadow: inset 3px 0 0 #9d8266;
 }
 
 .sidebar-link-icon {
@@ -157,11 +171,11 @@ body.admin-body {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  color: #CDB89D;
+  color: #cdb89d;
 }
 
 .sidebar-link.is-active .sidebar-link-icon {
-  color: #F0E0CA;
+  color: #f0e0ca;
 }
 
 .sidebar-link-icon svg {
@@ -192,8 +206,8 @@ body.admin-body {
   width: 16px;
   height: 16px;
   margin-left: auto;
-  color: rgba(247, 242, 234, .6);
-  transition: transform .2s ease;
+  color: rgba(247, 242, 234, 0.6);
+  transition: transform 0.2s ease;
   flex: 0 0 auto;
 }
 
@@ -206,9 +220,13 @@ body.admin-body {
   overflow: hidden;
   padding: 0 0 0 10px;
   margin: 0 0 0 10px;
-  border-left: 1px solid rgba(230, 221, 208, .16);
+  border-left: 1px solid rgba(230, 221, 208, 0.16);
   opacity: 0;
-  transition: max-height .22s ease, opacity .2s ease, padding .2s ease, margin .2s ease;
+  transition:
+    max-height 0.22s ease,
+    opacity 0.2s ease,
+    padding 0.2s ease,
+    margin 0.2s ease;
 }
 
 .sidebar-group.is-open .sidebar-submenu {
@@ -224,34 +242,34 @@ body.admin-body {
   gap: 10px;
   padding: 9px 10px 9px 12px;
   border-radius: 10px;
-  color: rgba(247, 242, 234, .72);
+  color: rgba(247, 242, 234, 0.72);
   text-decoration: none;
-  font-size: .82rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  transition: all .18s ease;
+  transition: all 0.18s ease;
 }
 
 .sidebar-sublink:hover {
-  background: rgba(255, 255, 255, .05);
-  color: #F7F2EA;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f7f2ea;
 }
 
 .sidebar-sublink.is-active {
-  background: rgba(157, 130, 102, .16);
-  color: #F7F2EA;
+  background: rgba(157, 130, 102, 0.16);
+  color: #f7f2ea;
 }
 
 .sidebar-sublink-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(216, 195, 168, .55);
+  background: rgba(216, 195, 168, 0.55);
   flex: 0 0 auto;
 }
 
 .sidebar-sublink.is-active .sidebar-sublink-dot {
-  background: #D8C3A8;
-  box-shadow: 0 0 0 3px rgba(216, 195, 168, .14);
+  background: #d8c3a8;
+  box-shadow: 0 0 0 3px rgba(216, 195, 168, 0.14);
 }
 
 /* ---------- Sidebar footer ---------- */
@@ -259,6 +277,7 @@ body.admin-body {
   margin-top: auto;
   padding-top: 18px;
   border-top: 1px solid rgba(230, 221, 208, 0.14);
+  flex-shrink: 0;
 }
 
 .sidebar-user {
@@ -272,13 +291,13 @@ body.admin-body {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: rgba(157, 130, 102, .28);
-  color: #F7F2EA;
+  background: rgba(157, 130, 102, 0.28);
+  color: #f7f2ea;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: .86rem;
+  font-size: 0.86rem;
   flex: 0 0 auto;
 }
 
@@ -288,9 +307,9 @@ body.admin-body {
 
 .sidebar-user-name {
   display: block;
-  font-size: .86rem;
+  font-size: 0.86rem;
   font-weight: 700;
-  color: #F7F2EA;
+  color: #f7f2ea;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -298,8 +317,8 @@ body.admin-body {
 
 .sidebar-user-role {
   display: block;
-  font-size: .72rem;
-  color: rgba(247, 242, 234, .58);
+  font-size: 0.72rem;
+  color: rgba(247, 242, 234, 0.58);
   margin-top: 2px;
 }
 
@@ -310,14 +329,17 @@ body.admin-body {
   gap: 10px;
   padding: 11px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   background: transparent;
-  color: rgba(247, 242, 234, .82);
+  color: rgba(247, 242, 234, 0.82);
   font: inherit;
-  font-size: .86rem;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .sidebar-logout svg {
@@ -326,19 +348,19 @@ body.admin-body {
 }
 
 .sidebar-logout:hover {
-  background: rgba(192, 57, 43, .14);
-  border-color: rgba(192, 57, 43, .28);
-  color: #F7D9D6;
+  background: rgba(192, 57, 43, 0.14);
+  border-color: rgba(192, 57, 43, 0.28);
+  color: #f7d9d6;
 }
 
 .sidebar-overlay {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(36, 22, 14, .42);
+  background: rgba(36, 22, 14, 0.42);
   z-index: 35;
   opacity: 0;
-  transition: opacity .2s ease;
+  transition: opacity 0.2s ease;
 }
 
 .sidebar-overlay.is-open {
@@ -364,9 +386,9 @@ body.admin-body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: rgba(247, 242, 234, .88);
+  background: rgba(247, 242, 234, 0.88);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid #E6DDD0;
+  border-bottom: 1px solid #e6ddd0;
 }
 
 .admin-topbar-left {
@@ -381,9 +403,9 @@ body.admin-body {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  border: 1px solid #E6DDD0;
-  background: #FFFFFF;
-  color: #24160E;
+  border: 1px solid #e6ddd0;
+  background: #ffffff;
+  color: #24160e;
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -397,19 +419,19 @@ body.admin-body {
 
 .admin-topbar-kicker {
   display: block;
-  font-size: .68rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #9D8266;
+  color: #9d8266;
   margin-bottom: 2px;
 }
 
 .admin-topbar-page {
   display: block;
-  font-size: .96rem;
+  font-size: 0.96rem;
   font-weight: 700;
-  color: #24160E;
+  color: #24160e;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -427,20 +449,20 @@ body.admin-body {
   gap: 8px;
   padding: 8px 14px;
   border-radius: 999px;
-  background: #FFFFFF;
-  border: 1px solid #E6DDD0;
-  color: #4A2C16;
-  font-size: .8rem;
+  background: #ffffff;
+  border: 1px solid #e6ddd0;
+  color: #4a2c16;
+  font-size: 0.8rem;
   font-weight: 700;
-  box-shadow: 0 1px 2px rgba(36, 22, 14, .04);
+  box-shadow: 0 1px 2px rgba(36, 22, 14, 0.04);
 }
 
 .topbar-badge-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #1F7A4C;
-  box-shadow: 0 0 0 4px rgba(31, 122, 76, .12);
+  background: #1f7a4c;
+  box-shadow: 0 0 0 4px rgba(31, 122, 76, 0.12);
   flex: 0 0 auto;
 }
 
@@ -451,39 +473,39 @@ body.admin-body {
   gap: 2px;
   padding: 4px 6px;
   border-radius: 10px;
-  background: #FFFFFF;
-  border: 1px solid #E6DDD0;
-  box-shadow: 0 1px 2px rgba(36, 22, 14, .04);
+  background: #ffffff;
+  border: 1px solid #e6ddd0;
+  box-shadow: 0 1px 2px rgba(36, 22, 14, 0.04);
 }
 
 .lang-btn {
   border: 0;
   background: transparent;
-  color: #7A6A58;
+  color: #7a6a58;
   font: inherit;
-  font-size: .76rem;
+  font-size: 0.76rem;
   font-weight: 800;
   padding: 7px 8px;
   border-radius: 7px;
   cursor: pointer;
-  letter-spacing: .02em;
+  letter-spacing: 0.02em;
   line-height: 1;
-  transition: all .18s ease;
+  transition: all 0.18s ease;
 }
 
 .lang-btn:hover {
-  color: #24160E;
-  background: #F7F2EA;
+  color: #24160e;
+  background: #f7f2ea;
 }
 
 .lang-btn.is-active {
-  color: #4A2C16;
-  background: #F1EAE0;
+  color: #4a2c16;
+  background: #f1eae0;
 }
 
 .lang-sep {
-  color: #D6C8B6;
-  font-size: .75rem;
+  color: #d6c8b6;
+  font-size: 0.75rem;
   padding: 0 2px;
   user-select: none;
 }
@@ -495,17 +517,17 @@ body.admin-body {
 
 .admin-footer {
   padding: 18px 28px 26px;
-  border-top: 1px solid #E6DDD0;
+  border-top: 1px solid #e6ddd0;
   display: flex;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: .8rem;
-  color: #7A6A58;
+  font-size: 0.8rem;
+  color: #7a6a58;
 }
 
 .admin-footer strong {
-  color: #4A2C16;
+  color: #4a2c16;
   font-family: "Fraunces", Georgia, serif;
   font-weight: 600;
   font-size: 1rem;
@@ -525,11 +547,11 @@ body.admin-body {
 
 .page-kicker {
   margin: 0 0 6px;
-  font-size: .72rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #9D8266;
+  color: #9d8266;
 }
 
 .page-heading {
@@ -538,16 +560,16 @@ body.admin-body {
   font-size: clamp(1.7rem, 3vw, 2.15rem);
   line-height: 1.2;
   font-weight: 800;
-  color: #24160E;
+  color: #24160e;
   letter-spacing: -0.02em;
 }
 
 .page-lead {
   margin: 8px 0 0;
   max-width: 760px;
-  font-size: .92rem;
+  font-size: 0.92rem;
   line-height: 1.65;
-  color: #7A6A58;
+  color: #7a6a58;
 }
 
 .page-head-actions {
@@ -562,11 +584,19 @@ body.admin-body {
     position: fixed;
     left: 0;
     top: 0;
-    bottom: 0;
-    min-height: 100vh;
+    bottom: auto;
+    width: min(280px, 86vw);
+    height: 100%;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-105%);
-    transition: transform .22s ease;
-    box-shadow: 12px 0 30px rgba(36, 22, 14, .18);
+    transition: transform 0.22s ease;
+    box-shadow: 12px 0 30px rgba(36, 22, 14, 0.18);
   }
   .admin-sidebar.is-open {
     transform: translateX(0);
@@ -593,7 +623,7 @@ body.admin-body {
     padding: 16px;
   }
   .admin-topbar-page {
-    font-size: .88rem;
+    font-size: 0.88rem;
   }
   .topbar-badge {
     max-width: 170px;

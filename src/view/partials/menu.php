@@ -3,9 +3,11 @@
 /** @var int $categoriaActiva */
 /** @var string $busqueda */
 /** @var array $tasa */
+/** @var string|null $rutaMenu */
 
 $tieneTasa = !empty($tasa['valor']) && (float) $tasa['valor'] > 0;
 $valorTasa = $tieneTasa ? (float) $tasa['valor'] : null;
+$rutaBaseMenu = ($rutaMenu ?? '') !== '' ? (string) $rutaMenu : 'inicio';
 ?>
 
 <div class="menu-meta">
@@ -110,7 +112,7 @@ $valorTasa = $tieneTasa ? (float) $tasa['valor'] : null;
   <div class="empty-state visible" id="emptyState">
     <p class="empty-icon" aria-hidden="true">☕</p>
     <p class="empty-title"><?= esc(t('comun.no_encontramos_platillo')) ?></p>
-    <p class="empty-text"><?= esc(t('comun.prueba_otro_nombre')) ?> <a class="empty-link" href="<?= esc(url($categoriaActiva ? 'r=inicio&categoria='.$categoriaActiva : 'r=inicio')) ?>"><?= esc(t('comun.mira_todo_menu')) ?></a>.</p>
+    <p class="empty-text"><?= esc(t('comun.prueba_otro_nombre')) ?> <a class="empty-link" href="<?= esc(url('r=' . $rutaBaseMenu)) ?>"><?= esc(t('comun.mira_todo_menu')) ?></a>.</p>
   </div>
 <?php endif; ?>
 

@@ -421,6 +421,41 @@ body.admin-body {
   gap: 12px;
 }
 
+.topbar-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid #E6DDD0;
+  background: #FFFFFF;
+  color: #A53427;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.topbar-logout svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.topbar-logout:hover {
+  background: #FDECEA;
+  border-color: #F2CFCB;
+  color: #C0392B;
+}
+
+.topbar-logout:focus-visible {
+  outline: 2px solid #9D8266;
+  outline-offset: 2px;
+}
+
 .topbar-badge {
   display: inline-flex;
   align-items: center;
@@ -564,6 +599,10 @@ body.admin-body {
     top: 0;
     bottom: 0;
     min-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     transform: translateX(-105%);
     transition: transform .22s ease;
     box-shadow: 12px 0 30px rgba(36, 22, 14, .18);
@@ -576,6 +615,9 @@ body.admin-body {
   }
   .sidebar-toggle {
     display: inline-flex;
+  }
+  .topbar-logout {
+    display: none;
   }
   .admin-content {
     padding: 20px;
@@ -590,19 +632,43 @@ body.admin-body {
 
 @media (max-width: 640px) {
   .admin-content {
-    padding: 16px;
+    padding: 16px 12px;
+  }
+  .admin-topbar {
+    padding: 10px 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .admin-topbar-left {
+    flex: 1 1 auto;
+  }
+  .admin-topbar-right {
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .admin-topbar-page {
     font-size: .88rem;
   }
   .topbar-badge {
-    max-width: 170px;
-    padding: 8px 10px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .topbar-badge-text {
     display: none;
+  }
+  .topbar-logout {
+    padding: 8px 10px;
+    font-size: .78rem;
+  }
+  .admin-footer {
+    padding: 14px 12px 20px;
+  }
+}
+
+@media (max-width: 400px) {
+  .topbar-logout span {
+    display: none;
+  }
+  .topbar-logout {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
   }
 }

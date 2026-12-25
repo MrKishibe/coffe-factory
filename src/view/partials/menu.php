@@ -34,7 +34,11 @@ $valorTasa = $tieneTasa ? (float) $tasa['valor'] : null;
             $precioBsTexto = ($precioBase > 0 && $valorTasa !== null) ? dineroBs($precioBase, $valorTasa) : '';
             $desc = trim((string) ($item['descripcion'] ?? ''));
           ?>
-          <article class="item-card">
+          <article class="item-card"
+            data-nombre="<?= esc((string) $item['nombre']) ?>"
+            data-nombre-chino="<?= esc((string) ($item['nombrechino'] ?? '')) ?>"
+            data-categoria="<?= esc((string) $seccion['nombrecategoria']) ?>"
+            data-descripcion="<?= esc($desc) ?>">
             <?php if ($imagenUrl !== null): ?>
               <button type="button"
                 class="item-media item-media-btn js-ver-imagen"
@@ -43,7 +47,7 @@ $valorTasa = $tieneTasa ? (float) $tasa['valor'] : null;
                 data-categoria="<?= esc((string) $seccion['nombrecategoria']) ?>"
                 data-precio="<?= esc($precioTexto . ($precioBsTexto !== '' ? ' · ' . $precioBsTexto : '')) ?>"
                 data-descripcion="<?= esc($desc) ?>"
-                aria-label="<?= esc(t('comun.ver_imagen') . ' ' . (string) $item['nombre']) ?>">
+                aria-label="<?= esc(t('comun.ver_detalle', [':nombre' => (string) $item['nombre']])) ?>">
                 <img class="item-img" src="<?= esc($imagenUrl) ?>" alt="<?= esc($item['nombre']) ?>" loading="lazy" />
                 <span class="item-media-zoom" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M11 8v6M8 11h6"/></svg>
@@ -57,7 +61,8 @@ $valorTasa = $tieneTasa ? (float) $tasa['valor'] : null;
               </div>
             <?php endif; ?>
 
-            <div class="item-body">
+            <div class="item-body js-ver-detalle" role="button" tabindex="0"
+              aria-label="<?= esc(t('comun.ver_detalle', [':nombre' => (string) $item['nombre']])) ?>">
               <div class="item-top">
                 <div class="item-title-wrap">
                   <h3 class="item-name"><?= esc($item['nombre']) ?></h3>
@@ -98,6 +103,11 @@ $valorTasa = $tieneTasa ? (float) $tasa['valor'] : null;
                   <?php endforeach; ?>
                 </ul>
               <?php endif; ?>
+
+              <span class="item-detail-hint" aria-hidden="true">
+                <?= esc(t('comun.ver_detalle_hint')) ?>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
             </div>
           </article>
         <?php endforeach; ?>

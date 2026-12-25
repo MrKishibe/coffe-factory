@@ -42,8 +42,8 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="<?= esc(recurso('css/style.css')) ?>?v=<?= urlencode((string) @filemtime(dirname(__DIR__, 3) . '/assets/css/style.css')) ?>" />
-  <link rel="stylesheet" href="<?= esc(recurso('css/app.css')) ?>?v=<?= urlencode((string) @filemtime(dirname(__DIR__, 3) . '/assets/css/app.css')) ?>" />
+  <link rel="stylesheet" href="<?= esc(recurso('css/style.css')) ?>?v=<?= versionAssets() ?>" />
+  <link rel="stylesheet" href="<?= esc(recurso('css/app.css')) ?>?v=<?= versionAssets() ?>" />
 </head>
 <body class="category-<?= esc((string) ($categoriaActiva > 0 ? $categoriaActiva : 'cafe-caliente')) ?><?= $enPanel ? ' admin-body' : '' ?><?= $esAuth ? ' auth-body' : '' ?>">
 
@@ -142,6 +142,10 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
             <span class="topbar-badge-dot"></span>
             <span class="topbar-badge-text"><?= esc($nombreUsuario) ?></span>
           </span>
+          <button type="button" class="topbar-logout js-open-logout" aria-label="<?= esc(t('logout.titulo')) ?>" title="<?= esc(t('logout.titulo')) ?>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span><?= esc(t('logout.titulo')) ?></span>
+          </button>
         </div>
       </header>
 
@@ -161,8 +165,12 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
       </main>
 
       <footer class="admin-footer">
-        <span>&copy; 2026 <strong>Coffee factory</strong></span>
-        <span><?= esc(t('comun.panel_control')) ?></span>
+        <div class="admin-footer-left">
+          <span>&copy; 2026 <strong>Coffee factory</strong></span>
+          <span class="admin-footer-sep" aria-hidden="true">•</span>
+          <span><?= esc(t('comun.panel_control')) ?></span>
+        </div>
+        <?php \CoffeeFactory\Helpers\Vista::parcial('footer-creditos', ['idiomaActual' => $idiomaActual]); ?>
       </footer>
     </div>
   </div>
@@ -248,11 +256,14 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
             <button type="button" class="user-link user-link-logout js-open-logout"><?= esc($idiomaActual === 'zh' ? '退出' : 'Salir') ?></button>
           <?php else: ?>
             <a class="user-link user-login-btn" href="<?= esc(url('r=auth/ingresar')) ?>">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
-                <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
-              </svg>
-              <span><?= esc($idiomaActual === 'zh' ? '员工登录' : 'Ingresar personal') ?></span>
+              <span class="user-login-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+                  <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+                </svg>
+              </span>
+              <span class="user-login-text"><?= esc($idiomaActual === 'zh' ? '员工登录' : 'Ingresar personal') ?></span>
+              <svg class="user-login-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
             </a>
           <?php endif; ?>
         </div>
@@ -307,8 +318,11 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
     </main>
 
     <footer class="site-footer">
-      <p>&copy; 2026 <span class="footer-brand">Coffee factory</span> &bull; <?= esc($idiomaActual === 'zh' ? '价格以美元显示。' : 'Precios en USD.') ?></p>
-      <p><?= esc($idiomaActual === 'zh' ? '玻利瓦尔金额仅供参考，以 API 查询的 BCV 汇率为准。' : 'Los montos en bolívares son referenciales según la tasa BCV consultada por API.') ?></p>
+      <div class="site-footer-main">
+        <p>&copy; 2026 <span class="footer-brand">Coffee factory</span> &bull; <?= esc($idiomaActual === 'zh' ? '价格以美元显示。' : 'Precios en USD.') ?></p>
+        <p><?= esc($idiomaActual === 'zh' ? '玻利瓦尔金额仅供参考，以 API 查询的 BCV 汇率为准。' : 'Los montos en bolívares son referenciales según la tasa BCV consultada por API.') ?></p>
+      </div>
+      <?php \CoffeeFactory\Helpers\Vista::parcial('footer-creditos', ['idiomaActual' => $idiomaActual]); ?>
     </footer>
   </div>
 <?php endif; ?>
@@ -355,13 +369,15 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
       <div class="lightbox-body">
         <p class="lightbox-kicker" id="lightboxCategoria"></p>
         <h3 class="lightbox-title" id="lightboxNombre"></h3>
-        <p class="lightbox-price" id="lightboxPrecio"></p>
+        <p class="lightbox-cn" id="lightboxNombreChino" hidden></p>
+        <div class="lightbox-price" id="lightboxPrecio"></div>
         <p class="lightbox-desc" id="lightboxDescripcion"></p>
+        <div class="lightbox-variantes" id="lightboxVariantes" hidden></div>
       </div>
     </div>
   </div>
 
   <script>window.CF_I18N = <?= tDiccionarioJs() ?>;</script>
-  <script type="module" src="<?= esc(recurso('js/app.js')) ?>?v=<?= urlencode((string) @filemtime(dirname(__DIR__, 3) . '/assets/js/app.js')) ?>"></script>
+  <script type="module" src="<?= esc(recurso('js/app.js')) ?>?v=<?= versionAssets() ?>"></script>
 </body>
 </html>

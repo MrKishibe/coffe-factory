@@ -128,27 +128,89 @@ export function openConfirmModal({
 }
 
 /**
- * Abre el lightbox de imagen compartido por menú público y panel administrativo.
+ * Reúne la información completa del platillo desde su tarjeta (imagen o texto).
+ * Si el disparador no está dentro de una tarjeta (miniaturas del panel), usa data-*.
  */
-export function openImageLightbox({ src, title = "", category = "Coffee factory", price = "", description = "" }) {
+function detalleDesdeTarjeta(trigger) {
+  const card = trigger.closest(".item-card");
+  const mediaBtn = card ? qs(".js-ver-imagen", card) : null;
+  const atributo = (nombre) =>
+    trigger.getAttribute(nombre) ||
+    (card ? card.getAttribute(nombre) : null) ||
+    (mediaBtn ? mediaBtn.getAttribute(nombre) : null) ||
+    "";
+
+  return {
+    src: atributo("data-img"),
+    title: atributo("data-nombre"),
+    nombreChino: atributo("data-nombre-chino"),
+    category: atributo("data-categoria") || "Coffee factory",
+    price: atributo("data-precio"),
+    description: atributo("data-descripcion"),
+    precioEl: card ? qs(".price-block", card) : null,
+    variantesEl: card ? qs(".variant-list", card) : null,
+  };
+}
+
+/**
+ * Abre el detalle del platillo (imagen, descripción completa y todos los precios)
+ * compartido por menú público y panel administrativo.
+ */
+export function openImageLightbox({
+  src,
+  title = "",
+  category = "Coffee factory",
+  price = "",
+  description = "",
+  nombreChino = "",
+  precioEl = null,
+  variantesEl = null,
+}) {
   const modal = qs("#modalImagenProducto");
   if (!modal) return;
 
+  const media = qs(".lightbox-media", modal);
   const img = qs("#lightboxImg", modal);
   const nombreEl = qs("#lightboxNombre", modal);
-  const precioEl = qs("#lightboxPrecio", modal);
+  const chinoEl = qs("#lightboxNombreChino", modal);
+  const precioCont = qs("#lightboxPrecio", modal);
   const descEl = qs("#lightboxDescripcion", modal);
   const catEl = qs("#lightboxCategoria", modal);
+  const variantesCont = qs("#lightboxVariantes", modal);
 
+  if (media) media.hidden = !src;
   if (img) {
-    img.src = src || "";
+    if (src) {
+      img.src = src;
+    } else {
+      img.removeAttribute("src");
+    }
     img.alt = title || "Producto";
   }
   if (nombreEl) nombreEl.textContent = title;
-  if (precioEl) precioEl.textContent = price;
+  if (chinoEl) {
+    chinoEl.textContent = nombreChino;
+    chinoEl.hidden = !nombreChino;
+  }
+  if (precioCont) {
+    precioCont.replaceChildren();
+    if (precioEl) {
+      precioCont.appendChild(precioEl.cloneNode(true));
+    } else if (price) {
+      precioCont.textContent = price;
+    }
+    precioCont.hidden = !precioEl && !price;
+  }
   if (descEl) {
     descEl.textContent = description;
-    descEl.style.display = description ? "block" : "none";
+    descEl.hidden = !description;
+  }
+  if (variantesCont) {
+    variantesCont.replaceChildren();
+    if (variantesEl) {
+      variantesCont.appendChild(variantesEl.cloneNode(true));
+    }
+    variantesCont.hidden = !variantesEl;
   }
   if (catEl) catEl.textContent = category || "Coffee factory";
 
@@ -171,15 +233,9 @@ export function initModals(onEscapeCallback = null) {
       return;
     }
 
-    const lightboxTrigger = e.target.closest(".js-ver-imagen");
-    if (lightboxTrigger) {
-      openImageLightbox({
-        src: lightboxTrigger.getAttribute("data-img") || "",
-        title: lightboxTrigger.getAttribute("data-nombre") || "",
-        category: lightboxTrigger.getAttribute("data-categoria") || "Coffee factory",
-        price: lightboxTrigger.getAttribute("data-precio") || "",
-        description: lightboxTrigger.getAttribute("data-descripcion") || "",
-      });
+    const detalleTrigger = e.target.closest(".js-ver-imagen, .js-ver-detalle");
+    if (detalleTrigger) {
+      openImageLightbox(detalleDesdeTarjeta(detalleTrigger));
     }
   });
 
@@ -187,6 +243,13 @@ export function initModals(onEscapeCallback = null) {
     if (e.key === "Escape") {
       closeAllModals();
       if (typeof onEscapeCallback === "function") onEscapeCallback();
+      return;
+    }
+
+    const textoTrigger = e.target.closest(".js-ver-detalle");
+    if (textoTrigger && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      openImageLightbox(detalleDesdeTarjeta(textoTrigger));
     }
   });
 }

@@ -45,6 +45,23 @@ function recurso(string $ruta): string
     return urlBase() . '/assets/' . ltrim($ruta, '/');
 }
 
+/** Versión de caché según el archivo más reciente de assets (incluye @import y módulos JS). */
+function versionAssets(): int
+{
+    static $version = null;
+    if ($version === null) {
+        $version = 0;
+        $raiz = dirname(__DIR__, 2) . '/assets';
+        $carpetas = ['css', 'css/core', 'css/modules', 'js', 'js/core', 'js/modules'];
+        foreach ($carpetas as $carpeta) {
+            foreach (glob($raiz . '/' . $carpeta . '/*.{css,js}', GLOB_BRACE) ?: [] as $archivo) {
+                $version = max($version, (int) @filemtime($archivo));
+            }
+        }
+    }
+    return $version;
+}
+
 function imagenProductoUrl(?string $archivo): ?string
 {
     if ($archivo === null || trim($archivo) === '') {
@@ -377,6 +394,8 @@ function diccionarioTraducciones(): array
             'comun.precio_a_confirmar' => 'Precio a confirmar',
             'comun.delicioso_producto' => 'Delicioso producto preparado por Coffee factory.',
             'comun.ver_imagen' => 'Ver imagen',
+            'comun.ver_detalle' => 'Ver descripción y precios de :nombre',
+            'comun.ver_detalle_hint' => 'Ver descripción y precios',
             'comun.opciones_de' => 'Opciones de :nombre',
             'comun.no_encontramos_platillo' => 'No encontramos ese platillo',
             'comun.prueba_otro_nombre' => 'Prueba con otro nombre o',
@@ -720,6 +739,8 @@ function diccionarioTraducciones(): array
             'comun.precio_a_confirmar' => '价格待确认',
             'comun.delicioso_producto' => '由 Coffee factory 精心制作的美味产品。',
             'comun.ver_imagen' => '查看图片',
+            'comun.ver_detalle' => '查看 :nombre 的描述和价格',
+            'comun.ver_detalle_hint' => '查看描述和价格',
             'comun.opciones_de' => ':nombre 的选项',
             'comun.no_encontramos_platillo' => '未找到该产品',
             'comun.prueba_otro_nombre' => '请尝试其他名称或',

@@ -19,6 +19,8 @@ $rutaActual = $rutaPartes[0] ?? '';
 $subruta = $rutaPartes[1] ?? '';
 $esAuth = $rutaActual === 'auth';
 $enPanel = $usuario !== null && in_array($rutaActual, ['producto', 'usuario', 'admin', 'dashboard', 'panel', 'categoria', 'categorias'], true);
+$esAdminPanel = $usuario !== null && \CoffeeFactory\Helpers\Sesion::esAdmin();
+$enMiCuenta = $rutaActual === 'usuario' && $subruta === 'mi-cuenta';
 $idiomaActual = ($idiomaAdmin ?? 'es') === 'zh' ? 'zh' : 'es';
 $htmlLang = $idiomaActual === 'zh' ? 'zh-CN' : 'es';
 
@@ -96,9 +98,13 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
         </a>
 
         <p class="sidebar-section-label"><?= esc($idiomaActual === 'zh' ? '系统' : 'Sistema') ?></p>
-        <a class="sidebar-link<?= navActivoRuta($rutaActual, $subruta, ['usuario'], []) ?>" href="<?= esc(url('r=usuario/listar')) ?>">
+        <a class="sidebar-link<?= navActivoRuta($rutaActual, $subruta, ['usuario'], ['listar']) ?>" href="<?= esc(url('r=usuario/listar')) ?>">
           <span class="sidebar-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
           <span><?= esc(t('comun.gestion_personal')) ?></span>
+        </a>
+        <a class="sidebar-link<?= $enMiCuenta ? ' is-active' : '' ?>" href="<?= esc(url('r=usuario/mi-cuenta')) ?>">
+          <span class="sidebar-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg></span>
+          <span><?= esc(t('admin.mi_cuenta')) ?></span>
         </a>
       </nav>
 
@@ -107,7 +113,7 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
           <span class="sidebar-user-avatar"><?= esc($inicialUsuario) ?></span>
           <div class="sidebar-user-meta">
             <span class="sidebar-user-name"><?= esc($nombreUsuario) ?></span>
-            <span class="sidebar-user-role"><?= esc($idiomaActual === 'zh' ? '管理员' : 'Administrador') ?></span>
+            <span class="sidebar-user-role"><?= esc(\CoffeeFactory\Helpers\Sesion::etiquetaRol()) ?></span>
           </div>
         </div>
         <button type="button" class="sidebar-logout" id="btnAbrirLogout">
@@ -138,10 +144,14 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
             <span class="lang-sep" aria-hidden="true">|</span>
             <button type="submit" name="idioma" value="zh" class="lang-btn <?= $idiomaActual === 'zh' ? 'is-active' : '' ?>">中文</button>
           </form>
-          <span class="topbar-badge" title="<?= esc($nombreUsuario) ?>">
+          <span class="topbar-badge" title="<?= esc($nombreUsuario . ' · ' . \CoffeeFactory\Helpers\Sesion::etiquetaRol()) ?>">
             <span class="topbar-badge-dot"></span>
             <span class="topbar-badge-text"><?= esc($nombreUsuario) ?></span>
           </span>
+          <a class="topbar-account<?= $enMiCuenta ? ' is-active' : '' ?>" href="<?= esc(url('r=usuario/mi-cuenta')) ?>" title="<?= esc(t('admin.mi_cuenta')) ?>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+            <span><?= esc(t('admin.mi_cuenta')) ?></span>
+          </a>
           <button type="button" class="topbar-logout js-open-logout" aria-label="<?= esc(t('logout.titulo')) ?>" title="<?= esc(t('logout.titulo')) ?>">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             <span><?= esc(t('logout.titulo')) ?></span>

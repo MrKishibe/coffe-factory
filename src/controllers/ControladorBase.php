@@ -39,9 +39,20 @@ abstract class ControladorBase
 
     protected function exigirPersonal(): void
     {
+        Sesion::sincronizarUsuario();
         if (Sesion::usuario() === null) {
             Sesion::mensaje('error', t('auth.err_personal'));
             $this->redirigir(url('r=auth/ingresar'));
+        }
+    }
+
+    /** Acciones reservadas al rol admin (editar / inhabilitar cuentas). */
+    protected function exigirAdmin(): void
+    {
+        $this->exigirPersonal();
+        if (!Sesion::esAdmin()) {
+            Sesion::mensaje('error', t('auth.err_admin'));
+            $this->redirigir(url('r=usuario/listar'));
         }
     }
 
@@ -77,7 +88,7 @@ abstract class ControladorBase
 
         $ruta = (string) ($partes['path'] ?? '');
         $consulta = isset($partes['query']) && $partes['query'] !== '' ? '?' . $partes['query'] : '';
-        if ($consulta !== '' && preg_match('#[?&](?:r|url)=[^&]*(?:guardar|eliminar|entrar|salir|idioma|cambiar-estatus)#i', $consulta)) {
+        if ($consulta !== '' && preg_match('#[?&](?:r|url)=[^&]*(?:guardar|eliminar|entrar|salir|idioma|cambiar-estatus|actualizar-perfil)#i', $consulta)) {
             return url('r=inicio');
         }
 

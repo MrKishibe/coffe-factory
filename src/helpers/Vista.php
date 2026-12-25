@@ -5,11 +5,11 @@ namespace CoffeeFactory\Helpers;
 /** Render de vistas con plantilla y parciales. */
 class Vista
 {
-    public static function mostrar(string $vista, array $datos, string $plantilla = 'principal'): void
+    public static function mostrar(string $nombreVista, array $datos, string $plantilla = 'principal'): void
     {
         extract($datos, EXTR_SKIP);
         ob_start();
-        require self::ruta($vista);
+        require self::ruta($nombreVista);
         $contenido = ob_get_clean();
 
         require self::ruta('layouts/' . $plantilla);

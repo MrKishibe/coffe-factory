@@ -33,6 +33,7 @@ export function initUsuarios() {
   const usrNombre = qs("#usr_nombre");
   const usrCorreo = qs("#usr_correo");
   const usrPass = qs("#usr_contrasena");
+  const usrRol = qs("#usr_rol");
   const passLabel = qs("#usr_pass_label");
   const passNote = qs("#usr_pass_note");
   const modalTitle = qs("#modalUsuarioTitulo");
@@ -73,6 +74,7 @@ export function initUsuarios() {
         clearFormErrors(form);
       }
       if (usrId) usrId.value = "";
+      if (usrRol) usrRol.value = "usuario";
       if (modalTitle) modalTitle.textContent = t("js.modal_usuario_nuevo_titulo");
       if (modalSub) modalSub.textContent = t("js.modal_usuario_nuevo_sub");
       if (passLabel) passLabel.innerHTML = `${escapeHtml(t("login.clave"))} <span class="req">*</span>`;
@@ -90,6 +92,7 @@ export function initUsuarios() {
     btn.addEventListener("click", () => {
       if (form) clearFormErrors(form);
       if (usrId) usrId.value = btn.dataset.id || "";
+      if (usrRol) usrRol.value = btn.dataset.rol || "usuario";
       if (usrNombre) usrNombre.value = btn.dataset.nombre || "";
       if (usrCorreo) usrCorreo.value = btn.dataset.correo || "";
       if (usrPass) {
@@ -129,5 +132,61 @@ export function initUsuarios() {
         },
       });
     });
+  });
+}
+
+/**
+ * Modal de edición de "Mi cuenta": abre el formulario para cambiar nombre y/o
+ * contraseña y valida los campos antes de enviar.
+ */
+export function initMiCuenta() {
+  const form = qs("#formMiCuenta");
+
+  qsa(".js-editar-perfil").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (form) {
+        clearFormErrors(form);
+        const actual = qs("#perfil_clave_actual", form);
+        const nueva = qs("#perfil_nueva_clave", form);
+        const confirmar = qs("#perfil_confirmar_clave", form);
+        if (actual) actual.value = "";
+        if (nueva) nueva.value = "";
+        if (confirmar) confirmar.value = "";
+      }
+      openModal("modalEditarPerfil");
+    });
+  });
+
+  if (!form) return;
+
+  const nombre = qs("#perfil_nombre");
+  const actual = qs("#perfil_clave_actual");
+  const nueva = qs("#perfil_nueva_clave");
+  const confirmar = qs("#perfil_confirmar_clave");
+
+  form.setAttribute("novalidate", "novalidate");
+  form.addEventListener("input", (e) => clearFieldError(e.target));
+  form.addEventListener("submit", (e) => {
+    const rules = [
+      { input: nombre, check: (el) => required(el.value, t("comun.nombre")) },
+    ];
+
+    const cambiaClave =
+      !!(nueva && nueva.value) ||
+      !!(actual && actual.value) ||
+      !!(confirmar && confirmar.value);
+
+    if (cambiaClave) {
+      rules.push({ input: actual, check: (el) => required(el.value, t("perfil.clave_actual")) });
+      rules.push({ input: nueva, check: (el) => minLength(el.value, 6, t("login.clave")) });
+      rules.push({
+        input: confirmar,
+        check: (el) => (el.value === (nueva ? nueva.value : "") ? null : t("perfil.err_clave_no_coincide")),
+      });
+    }
+
+    if (!validateForm(form, rules)) {
+      e.preventDefault();
+    }
   });
 }

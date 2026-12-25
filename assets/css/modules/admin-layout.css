@@ -421,7 +421,8 @@ body.admin-body {
   gap: 12px;
 }
 
-.topbar-logout {
+.topbar-logout,
+.topbar-account {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -430,16 +431,25 @@ body.admin-body {
   border-radius: 10px;
   border: 1px solid #E6DDD0;
   background: #FFFFFF;
-  color: #A53427;
   font: inherit;
   font-size: .82rem;
   font-weight: 700;
-  cursor: pointer;
   white-space: nowrap;
   transition: background-color .18s ease, border-color .18s ease, color .18s ease;
 }
 
-.topbar-logout svg {
+.topbar-logout {
+  color: #A53427;
+  cursor: pointer;
+}
+
+.topbar-account {
+  color: #4A2C16;
+  text-decoration: none;
+}
+
+.topbar-logout svg,
+.topbar-account svg {
   width: 17px;
   height: 17px;
   flex: 0 0 auto;
@@ -451,7 +461,15 @@ body.admin-body {
   color: #C0392B;
 }
 
-.topbar-logout:focus-visible {
+.topbar-account:hover,
+.topbar-account.is-active {
+  background: #F7F2EA;
+  border-color: #D0C0AA;
+  color: #24160E;
+}
+
+.topbar-logout:focus-visible,
+.topbar-account:focus-visible {
   outline: 2px solid #9D8266;
   outline-offset: 2px;
 }
@@ -616,7 +634,8 @@ body.admin-body {
   .sidebar-toggle {
     display: inline-flex;
   }
-  .topbar-logout {
+  .topbar-logout,
+  .topbar-account {
     display: none;
   }
   .admin-content {
@@ -652,7 +671,8 @@ body.admin-body {
   .topbar-badge {
     display: none;
   }
-  .topbar-logout {
+  .topbar-logout,
+  .topbar-account {
     padding: 8px 10px;
     font-size: .78rem;
   }
@@ -662,10 +682,12 @@ body.admin-body {
 }
 
 @media (max-width: 400px) {
-  .topbar-logout span {
+  .topbar-logout span,
+  .topbar-account span {
     display: none;
   }
-  .topbar-logout {
+  .topbar-logout,
+  .topbar-account {
     width: 40px;
     height: 40px;
     padding: 0;

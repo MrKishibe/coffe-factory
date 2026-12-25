@@ -200,11 +200,32 @@ INSERT INTO `producto_variante` (`idvariante`, `idproducto`, `nombre`, `precio`,
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `rol`
+--
+
+CREATE TABLE `rol` (
+  `idrol` int(10) UNSIGNED NOT NULL,
+  `clave` varchar(20) NOT NULL COMMENT 'admin o usuario',
+  `nombre` varchar(60) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `rol`
+--
+
+INSERT INTO `rol` (`idrol`, `clave`, `nombre`) VALUES
+(1, 'admin', 'Administrador'),
+(2, 'usuario', 'Usuario');
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `usuario`
 --
 
 CREATE TABLE `usuario` (
   `id` int(10) UNSIGNED NOT NULL,
+  `idrol` int(10) UNSIGNED NOT NULL DEFAULT 2,
   `correo` varchar(190) NOT NULL,
   `contraseña` varchar(255) NOT NULL,
   `nombre` varchar(120) DEFAULT NULL,
@@ -216,8 +237,8 @@ CREATE TABLE `usuario` (
 -- Volcado de datos para la tabla `usuario`
 --
 
-INSERT INTO `usuario` (`id`, `correo`, `contraseña`, `nombre`, `estatus`, `ultimo_ingreso`) VALUES
-(1, 'admin@coffefactory.local', '$2y$10$9aReGt13k9f7AYI3Z.KlxuC.DdOKJUTicGRs.9Uif7yn.BIdrU57.', 'Administrador', 1, '2026-12-23 17:39:19');
+INSERT INTO `usuario` (`id`, `idrol`, `correo`, `contraseña`, `nombre`, `estatus`, `ultimo_ingreso`) VALUES
+(1, 1, 'admin@coffefactory.local', '$2y$10$9aReGt13k9f7AYI3Z.KlxuC.DdOKJUTicGRs.9Uif7yn.BIdrU57.', 'Administrador', 1, '2026-12-23 17:39:19');
 
 --
 -- Índices para tablas volcadas
@@ -244,15 +265,29 @@ ALTER TABLE `producto_variante`
   ADD KEY `idx_variante_producto` (`idproducto`);
 
 --
+-- Indices de la tabla `rol`
+--
+ALTER TABLE `rol`
+  ADD PRIMARY KEY (`idrol`),
+  ADD UNIQUE KEY `uq_rol_clave` (`clave`);
+
+--
 -- Indices de la tabla `usuario`
 --
 ALTER TABLE `usuario`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_usuario_correo` (`correo`);
+  ADD UNIQUE KEY `uq_usuario_correo` (`correo`),
+  ADD KEY `idx_usuario_rol` (`idrol`);
 
 --
 -- AUTO_INCREMENT de las tablas volcadas
 --
+
+--
+-- AUTO_INCREMENT de la tabla `rol`
+--
+ALTER TABLE `rol`
+  MODIFY `idrol` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT de la tabla `categoria`
@@ -293,6 +328,12 @@ ALTER TABLE `producto`
 --
 ALTER TABLE `producto_variante`
   ADD CONSTRAINT `fk_variante_producto` FOREIGN KEY (`idproducto`) REFERENCES `producto` (`idproducto`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Filtros para la tabla `usuario`
+--
+ALTER TABLE `usuario`
+  ADD CONSTRAINT `fk_usuario_rol` FOREIGN KEY (`idrol`) REFERENCES `rol` (`idrol`) ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

@@ -10,7 +10,7 @@ import { initCategorias } from "./modules/categorias.js";
 import { initMenuPublico } from "./modules/menu-publico.js";
 import { initProductos } from "./modules/productos.js";
 import { closeSidebar, initSidebar } from "./modules/sidebar.js";
-import { initUsuarios } from "./modules/usuarios.js";
+import { initMiCuenta, initUsuarios } from "./modules/usuarios.js";
 
 function initLoginForm() {
   const loginForm = qs('form[action*="auth/entrar"]');
@@ -39,4 +39,5 @@ if (qs("#menuSearch")) initMenuPublico();
 if (qs("#productosTableBody") || qs("#modalProducto")) initProductos();
 if (qs("#categoriasTableBody") || qs("#modalCategoria")) initCategorias();
 if (qs("#usuariosTableBody") || qs("#modalUsuario")) initUsuarios();
+if (qs("#modalEditarPerfil") || qs("#formMiCuenta")) initMiCuenta();
 if (qs('form[action*="auth/entrar"]')) initLoginForm();

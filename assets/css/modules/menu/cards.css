@@ -393,10 +393,82 @@
   color: var(--espresso-muted);
 }
 
+.item-body.js-ver-detalle {
+  cursor: pointer;
+}
+
+.item-body.js-ver-detalle:focus-visible {
+  outline: 2px solid #9D8266;
+  outline-offset: -4px;
+  border-radius: 0 0 20px 20px;
+}
+
 .footer-brand {
   font-family: "Caveat", cursive;
   font-size: 1.28rem;
   font-weight: 600;
   color: var(--terracotta-dark);
   margin: 0 2px;
+}
+
+/* ---------- Créditos del footer ---------- */
+.site-footer-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.site-credits {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.site-credits-copy {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: .78rem;
+  color: var(--espresso-muted);
+}
+
+.site-credits-brand {
+  color: var(--espresso-soft);
+  font-weight: 700;
+}
+
+.site-credits-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.site-credit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-line);
+  background: rgba(255, 255, 255, .8);
+  color: var(--espresso-soft);
+  font-size: .76rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.site-credit-link:hover {
+  background: #FFFFFF;
+  border-color: var(--terracotta);
+  color: var(--espresso);
+}
+
+.site-credit-link svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
 }

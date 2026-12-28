@@ -32,7 +32,10 @@
     <p class="form-note"><a href="<?= esc(url('r=inicio')) ?>"><?= esc(t('login.volver')) ?></a></p>
 
     <div class="auth-credits" aria-label="Créditos">
-      <?php \CoffeeFactory\Helpers\Vista::parcial('footer-creditos', ['idiomaActual' => (($idiomaAdmin ?? 'es') === 'zh' ? 'zh' : 'es')]); ?>
+      <?php \CoffeeFactory\Helpers\Vista::parcial('footer-creditos', [
+          'idiomaActual' => (($idiomaAdmin ?? 'es') === 'zh' ? 'zh' : 'es'),
+          'mostrarProgramadores' => true,
+      ]); ?>
     </div>
   </div>
 </div>

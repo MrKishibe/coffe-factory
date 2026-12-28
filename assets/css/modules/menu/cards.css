@@ -92,30 +92,26 @@
 
 .items-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   align-items: stretch;
   gap: 20px;
+  padding: 20px;
 }
 
-@media (min-width: 700px) {
+@media (max-width: 640px) {
   .items-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1120px) {
-  .items-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 22px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 12px;
   }
 }
 
 .item-card {
-  background: rgba(255, 255, 255, .94);
+  background: #FFFFFF;
   border: 1px solid #E6DDD0;
-  border-radius: 20px;
+  border-radius: 14px;
   padding: 0;
-  box-shadow: 0 4px 14px rgba(36, 22, 14, .05);
+  box-shadow: 0 4px 14px rgba(36, 22, 14, .06);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -137,10 +133,12 @@
 .item-media {
   width: 100%;
   aspect-ratio: 4 / 3;
+  object-fit: cover;
   overflow: hidden;
   background: linear-gradient(180deg, #F3ECE2 0%, #EBE1D4 100%);
   border-bottom: 1px solid #EBE2D7;
   position: relative;
+  flex-shrink: 0;
 }
 
 .item-media-btn {
@@ -295,7 +293,7 @@
 
 .variant-list {
   list-style: none;
-  margin-top: auto;
+  margin-top: 2px;
   padding-top: 12px;
   border-top: 1px dashed #E2D6C8;
   display: flex;
@@ -344,6 +342,34 @@
   font-size: .72rem;
   color: #7A6A58;
   margin-top: 0;
+}
+
+/* Fila inferior de detalle: "Ver descripción y precios" + chevron */
+.item-detail-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #F0E8DE;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #4A2C16;
+}
+
+.item-detail-hint svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: #9D8266;
+  transition: transform .2s ease, color .2s ease;
+}
+
+.item-card:hover .item-detail-hint svg {
+  transform: translateX(3px);
+  color: #4A2C16;
 }
 
 /* ---------- Empty state & footer ---------- */
@@ -400,7 +426,7 @@
 .item-body.js-ver-detalle:focus-visible {
   outline: 2px solid #9D8266;
   outline-offset: -4px;
-  border-radius: 0 0 20px 20px;
+  border-radius: 0 0 14px 14px;
 }
 
 .footer-brand {

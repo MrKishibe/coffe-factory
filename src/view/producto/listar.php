@@ -377,6 +377,3 @@ $mapaVariantes = $variantesPorProducto ?? [];
     </form>
   </div>
 </div>
-
-
-

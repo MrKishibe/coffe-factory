@@ -219,4 +219,3 @@ $total = count($categorias);
     </form>
   </div>
 </div>
-

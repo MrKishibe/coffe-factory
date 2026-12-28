@@ -244,12 +244,24 @@
 }
 
 .panel-menu-body {
-  padding: 22px;
+  padding: 16px 0 8px;
   background: linear-gradient(180deg, #FFFFFF 0%, #FCFAF7 100%);
 }
 
 .panel-menu-body .menu-meta {
-  margin-top: 0;
+  margin: 0 20px 6px;
+}
+
+.panel-menu-body .section-head {
+  margin: 0 20px;
+}
+
+.panel-menu-body .menu-sections {
+  gap: 20px;
+}
+
+.panel-menu-body .empty-state {
+  margin: 0 20px 20px;
 }
 
 @media (max-width: 640px) {
@@ -257,6 +269,15 @@
     padding: 16px;
   }
   .panel-menu-body {
-    padding: 16px;
+    padding: 12px 0 4px;
+  }
+  .panel-menu-body .menu-meta {
+    margin: 0 12px 4px;
+  }
+  .panel-menu-body .section-head {
+    margin: 0 12px;
+  }
+  .panel-menu-body .empty-state {
+    margin: 0 12px 12px;
   }
 }

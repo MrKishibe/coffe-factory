@@ -24,3 +24,6 @@
 
 /* 4. Autenticación */
 @import url("./modules/auth.css");
+
+/* 5. Capa final de layout del panel y reglas de seguridad (SVG, header, tarjetas) */
+@import url("./modules/admin-layout.css");

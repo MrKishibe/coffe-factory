@@ -125,6 +125,3 @@ $rutaBaseMenu = ($rutaMenu ?? '') !== '' ? (string) $rutaMenu : 'inicio';
     <p class="empty-text"><?= esc(t('comun.prueba_otro_nombre')) ?> <a class="empty-link" href="<?= esc(url('r=' . $rutaBaseMenu)) ?>"><?= esc(t('comun.mira_todo_menu')) ?></a>.</p>
   </div>
 <?php endif; ?>
-
-
-

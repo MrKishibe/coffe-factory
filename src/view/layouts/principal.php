@@ -60,6 +60,7 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
     'assets/css/modules/dashboard.css',
     'assets/css/modules/productos.css',
     'assets/css/modules/auth.css',
+    'assets/css/modules/admin-layout.css',
   ] as $cssAsset): ?>
   <link rel="stylesheet" href="<?= esc(asset_url($cssAsset)) ?>" />
   <?php endforeach; ?>

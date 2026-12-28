@@ -302,7 +302,7 @@ $mapaVariantes = $variantesPorProducto ?? [];
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="btn-icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                     <?= esc(t('producto.subir_foto')) ?>
                   </label>
-                  <input class="upload-input" type="file" name="imagen" id="prod_imagen" accept="image/jpeg,image/png,image/webp" />
+                  <input class="upload-input" type="file" name="imagen" id="prod_imagen" accept="image/*" />
                   <span class="upload-filename" id="prod_filename"><?= esc(t('js.sin_archivo')) ?></span>
                 </div>
                 <label class="check-field upload-remove" id="prod_quitar_wrap" style="display:none;">

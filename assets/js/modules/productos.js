@@ -1,5 +1,5 @@
 /**
- * Coffee factory — Módulo de Gestión de Productos (CRUD, vista previa de imagen y variantes dinámicas).
+ * Coffee factory — Módulo de Gestión de Productos (CRUD, compresión/conversión móvil iOS y variantes dinámicas).
  */
 
 import { qs, qsa, t } from "../core/dom.js";
@@ -16,7 +16,186 @@ import {
 } from "../core/validators.js";
 
 const MAX_VARIANTES = 4;
-const IMAGE_OPTIONS = { maxMB: 2, types: ["image/jpeg", "image/png", "image/webp"] };
+const MAX_IMAGE_MB = 2;
+const MAX_RAW_IMAGE_MB = 25;
+const MAX_IMAGE_DIM = 1600;
+const IMAGE_OPTIONS = {
+  maxMB: MAX_IMAGE_MB,
+  types: ["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp"],
+};
+const RAW_IMAGE_OPTIONS = {
+  maxMB: MAX_RAW_IMAGE_MB,
+  allowMobileFormats: true,
+};
+
+function esZh() {
+  return (document.documentElement.lang || "").toLowerCase().startsWith("zh");
+}
+
+function txtProcesando() {
+  return esZh() ? "正在处理图片..." : "Procesando imagen...";
+}
+
+function txtErrorLectura() {
+  return esZh()
+    ? "无法在此设备读取该图片。请尝试使用 JPG/PNG 图片，或在 iPhone 设置 > 相机 > 格式中选择“兼容性最佳”。"
+    : 'No se pudo leer la imagen en este dispositivo. Prueba con otra foto JPG/PNG o activa "Más compatible" en Ajustes del iPhone > Cámara > Formatos.';
+}
+
+function txtErrorSubida() {
+  return esZh()
+    ? "无法上传图片，请重试。"
+    : "No se pudo subir la imagen. Intenta de nuevo.";
+}
+
+function normalizarNombreJpg(nombreOriginal) {
+  const limpio = String(nombreOriginal || "").trim();
+  if (!limpio) return "producto.jpg";
+  const base =
+    limpio.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "_") ||
+    "producto";
+  return `${base}.jpg`;
+}
+
+function cargarElementoImagen(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        resolve({
+          source: img,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          cleanup: () => {},
+        });
+      } else {
+        reject(new Error("dimensiones_invalidas"));
+      }
+    };
+    img.onerror = () => reject(new Error("error_decodificar"));
+    img.src = src;
+  });
+}
+
+async function decodificarImagen(file) {
+  const objUrl = URL.createObjectURL(file);
+  try {
+    const loaded = await cargarElementoImagen(objUrl);
+    return {
+      ...loaded,
+      cleanup: () => URL.revokeObjectURL(objUrl),
+    };
+  } catch (_err) {
+    URL.revokeObjectURL(objUrl);
+    if (typeof window.createImageBitmap === "function") {
+      const bitmap = await window.createImageBitmap(file);
+      if (bitmap.width > 0 && bitmap.height > 0) {
+        return {
+          source: bitmap,
+          width: bitmap.width,
+          height: bitmap.height,
+          cleanup: () => {
+            if (typeof bitmap.close === "function") bitmap.close();
+          },
+        };
+      }
+    }
+    throw new Error("no_decodificable");
+  }
+}
+
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob && blob.size > 0) resolve(blob);
+        else reject(new Error("error_blob"));
+      },
+      type,
+      quality,
+    );
+  });
+}
+
+async function prepararImagenParaSubida(file) {
+  const decoded = await decodificarImagen(file);
+  try {
+    const mime = String(file.type || "")
+      .trim()
+      .toLowerCase();
+    const extLower = (
+      String(file.name || "")
+        .split(".")
+        .pop() || ""
+    ).toLowerCase();
+    const esPngOWebp =
+      mime === "image/png" ||
+      mime === "image/webp" ||
+      (mime === "" && (extLower === "png" || extLower === "webp"));
+
+    // Conserva PNG/WebP ligeros sin pérdida de transparencia.
+    if (
+      esPngOWebp &&
+      file.size <= MAX_IMAGE_MB * 1024 * 1024 &&
+      decoded.width <= 2000 &&
+      decoded.height <= 2000
+    ) {
+      if (mime === "") {
+        const mimeFinal = extLower === "webp" ? "image/webp" : "image/png";
+        const nombreFinal =
+          file.name || (extLower === "webp" ? "producto.webp" : "producto.png");
+        return new File([file], nombreFinal, {
+          type: mimeFinal,
+          lastModified: Date.now(),
+        });
+      }
+      return file;
+    }
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("sin_canvas");
+
+    const maxBytes = MAX_IMAGE_MB * 1024 * 1024;
+    const intentos = [
+      { maxDim: MAX_IMAGE_DIM, quality: 0.85 },
+      { maxDim: MAX_IMAGE_DIM, quality: 0.72 },
+      { maxDim: 1200, quality: 0.72 },
+      { maxDim: 960, quality: 0.62 },
+    ];
+
+    let blobFinal = null;
+    for (const { maxDim, quality } of intentos) {
+      const escala = Math.min(
+        1,
+        maxDim / Math.max(decoded.width, decoded.height),
+      );
+      const targetW = Math.max(1, Math.round(decoded.width * escala));
+      const targetH = Math.max(1, Math.round(decoded.height * escala));
+      canvas.width = targetW;
+      canvas.height = targetH;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(decoded.source, 0, 0, targetW, targetH);
+
+      const blob = await canvasToBlob(canvas, "image/jpeg", quality);
+      blobFinal = blob;
+      if (blob.size <= maxBytes) break;
+    }
+
+    canvas.width = 0;
+    canvas.height = 0;
+
+    if (!blobFinal) throw new Error("error_blob");
+    return new File([blobFinal], normalizarNombreJpg(file.name), {
+      type: "image/jpeg",
+      lastModified: Date.now(),
+    });
+  } finally {
+    decoded.cleanup();
+  }
+}
 
 function createTrashIconSvg() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -76,27 +255,89 @@ export function initProductos() {
 
   const modalTitle = qs("#modalProductoTitulo");
   const modalSub = qs("#modalProductoSub");
+  const btnGuardar = qs("#btnGuardarProducto");
   const btnGuardarText = qs("#btnGuardarProductoText");
+
+  let archivoPendiente = null;
+  let previewObjectUrl = null;
+  let imagenActualUrl = "";
+  let procesandoImagen = false;
+  let asignandoInput = false;
+  let envioFetchEnCurso = false;
+  let versionSeleccion = 0;
+
+  const liberarPreviewUrl = () => {
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    }
+  };
+
+  const resetEstadoImagen = (urlExistente = "") => {
+    versionSeleccion++;
+    archivoPendiente = null;
+    procesandoImagen = false;
+    envioFetchEnCurso = false;
+    imagenActualUrl = urlExistente;
+    liberarPreviewUrl();
+    if (btnGuardar) btnGuardar.disabled = false;
+  };
 
   const setPreview = (src, filename, showRemove) => {
     if (prodPreviewImg) {
       if (src) {
+        prodPreviewImg.onload = () => {
+          if (prodPreviewImg.naturalWidth > 0) {
+            prodPreviewImg.classList.add("is-visible");
+            if (prodPreviewPlaceholder)
+              prodPreviewPlaceholder.style.display = "none";
+          }
+        };
+        prodPreviewImg.onerror = () => {
+          prodPreviewImg.removeAttribute("src");
+          prodPreviewImg.classList.remove("is-visible");
+          if (prodPreviewPlaceholder)
+            prodPreviewPlaceholder.style.display = "flex";
+        };
         prodPreviewImg.src = src;
-        prodPreviewImg.classList.add("is-visible");
+        if (prodPreviewImg.complete && prodPreviewImg.naturalWidth > 0) {
+          prodPreviewImg.classList.add("is-visible");
+          if (prodPreviewPlaceholder)
+            prodPreviewPlaceholder.style.display = "none";
+        }
       } else {
+        prodPreviewImg.onload = null;
+        prodPreviewImg.onerror = null;
         prodPreviewImg.removeAttribute("src");
         prodPreviewImg.classList.remove("is-visible");
+        if (prodPreviewPlaceholder)
+          prodPreviewPlaceholder.style.display = "flex";
       }
+    } else if (prodPreviewPlaceholder) {
+      prodPreviewPlaceholder.style.display = src ? "none" : "flex";
     }
-    if (prodPreviewPlaceholder) prodPreviewPlaceholder.style.display = src ? "none" : "flex";
-    if (prodFilename) prodFilename.textContent = filename || t("js.sin_archivo");
-    if (prodQuitarWrap) prodQuitarWrap.style.display = showRemove ? "inline-flex" : "none";
+
+    if (prodFilename)
+      prodFilename.textContent = filename || t("js.sin_archivo");
+    if (prodQuitarWrap)
+      prodQuitarWrap.style.display = showRemove ? "inline-flex" : "none";
     if (prodQuitar) prodQuitar.checked = false;
+  };
+
+  const mostrarErrorImagen = (mensaje) => {
+    if (!prodImagen) return;
+    showFieldError(prodImagen, mensaje);
+    const errEl = prodImagen.closest(".field")?.querySelector(".field-error");
+    if (errEl && typeof errEl.scrollIntoView === "function") {
+      errEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   };
 
   const syncEstatusLabel = () => {
     if (prodEstatusLabel && prodEstatus) {
-      prodEstatusLabel.textContent = prodEstatus.checked ? t("comun.activo") : t("comun.inactivo");
+      prodEstatusLabel.textContent = prodEstatus.checked
+        ? t("comun.activo")
+        : t("comun.inactivo");
     }
   };
 
@@ -143,7 +384,10 @@ export function initProductos() {
     priceInput.step = "0.01";
     priceInput.min = "0";
     priceInput.placeholder = "0.00";
-    priceInput.value = data.precio !== undefined && data.precio !== null ? String(data.precio) : "";
+    priceInput.value =
+      data.precio !== undefined && data.precio !== null
+        ? String(data.precio)
+        : "";
     priceWrap.appendChild(priceLabel);
     priceWrap.appendChild(priceInput);
 
@@ -190,7 +434,8 @@ export function initProductos() {
     });
 
     const count = rows.length;
-    if (prodVariantesCount) prodVariantesCount.textContent = `${count} / ${MAX_VARIANTES}`;
+    if (prodVariantesCount)
+      prodVariantesCount.textContent = `${count} / ${MAX_VARIANTES}`;
 
     const atMax = count >= MAX_VARIANTES;
     if (btnAgregarVariante) btnAgregarVariante.disabled = !active || atMax;
@@ -222,32 +467,99 @@ export function initProductos() {
           prodVariantesList.appendChild(buildVariantRow(variant));
         });
       }
-    } else if (active && prodVariantesList && qsa(".variant-item-row", prodVariantesList).length === 0) {
+    } else if (
+      active &&
+      prodVariantesList &&
+      qsa(".variant-item-row", prodVariantesList).length === 0
+    ) {
       prodVariantesList.appendChild(buildVariantRow({}));
     }
 
     refreshVariantRows();
   };
 
-  // Vista previa y validación de imagen
+  // Vista previa, conversión a JPG (HEIC/iPhone) y validación de imagen
   if (prodImagen) {
-    prodImagen.addEventListener("change", () => {
+    prodImagen.addEventListener("change", async () => {
+      if (asignandoInput) return;
+
       const file = prodImagen.files && prodImagen.files[0];
       clearFieldError(prodImagen);
       if (!file) return;
 
-      const fileError = imageFile(file, IMAGE_OPTIONS);
-      if (fileError) {
+      const rawError = imageFile(file, RAW_IMAGE_OPTIONS);
+      if (rawError) {
         prodImagen.value = "";
-        showFieldError(prodImagen, fileError);
+        archivoPendiente = null;
+        setPreview(
+          imagenActualUrl,
+          imagenActualUrl ? t("js.imagen_actual_cargada") : t("js.sin_archivo"),
+          Boolean(imagenActualUrl),
+        );
+        mostrarErrorImagen(rawError);
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setPreview(ev.target.result, file.name, !!(prodId && prodId.value));
-      };
-      reader.readAsDataURL(file);
+      const token = ++versionSeleccion;
+      procesandoImagen = true;
+      if (btnGuardar) btnGuardar.disabled = true;
+      if (prodFilename) prodFilename.textContent = txtProcesando();
+
+      try {
+        const archivoFinal = await prepararImagenParaSubida(file);
+        if (token !== versionSeleccion) return;
+
+        const finalError = imageFile(archivoFinal, IMAGE_OPTIONS);
+        if (finalError) {
+          prodImagen.value = "";
+          archivoPendiente = null;
+          setPreview(
+            imagenActualUrl,
+            imagenActualUrl
+              ? t("js.imagen_actual_cargada")
+              : t("js.sin_archivo"),
+            Boolean(imagenActualUrl),
+          );
+          mostrarErrorImagen(finalError);
+          return;
+        }
+
+        archivoPendiente = archivoFinal;
+
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(archivoFinal);
+          asignandoInput = true;
+          prodImagen.files = dt.files;
+        } catch (_dtErr) {
+          // Respaldo automático con fetch + FormData al enviar el formulario.
+        } finally {
+          asignandoInput = false;
+        }
+
+        liberarPreviewUrl();
+        previewObjectUrl = URL.createObjectURL(archivoFinal);
+        setPreview(
+          previewObjectUrl,
+          archivoFinal.name,
+          Boolean(imagenActualUrl),
+        );
+      } catch (_err) {
+        if (token !== versionSeleccion) return;
+        prodImagen.value = "";
+        archivoPendiente = null;
+        setPreview(
+          imagenActualUrl,
+          imagenActualUrl ? t("js.imagen_actual_cargada") : t("js.sin_archivo"),
+          Boolean(imagenActualUrl),
+        );
+        mostrarErrorImagen(txtErrorLectura());
+      } finally {
+        if (token === versionSeleccion) {
+          procesandoImagen = false;
+          if (btnGuardar) btnGuardar.disabled = false;
+        }
+      }
     });
   }
 
@@ -257,7 +569,10 @@ export function initProductos() {
     prodTieneVariantes.addEventListener("change", () => {
       syncVariantsToggle();
       if (prodTieneVariantes.checked && prodVariantesList) {
-        const firstName = qs('input[name="variante_nombre[]"]', prodVariantesList);
+        const firstName = qs(
+          'input[name="variante_nombre[]"]',
+          prodVariantesList,
+        );
         if (firstName) firstName.focus();
       }
     });
@@ -294,15 +609,31 @@ export function initProductos() {
   if (form) {
     form.setAttribute("novalidate", "novalidate");
     form.addEventListener("input", (e) => clearFieldError(e.target));
-    form.addEventListener("change", (e) => clearFieldError(e.target));
+    form.addEventListener("change", (e) => {
+      if (e.target === prodImagen) return;
+      clearFieldError(e.target);
+    });
     form.addEventListener("submit", (e) => {
+      if (procesandoImagen || envioFetchEnCurso) {
+        e.preventDefault();
+        return;
+      }
+
       const rules = [
-        { input: prodCategoria, check: (el) => required(el.value, t("comun.categoria")) },
-        { input: prodNombre, check: (el) => required(el.value, t("producto.nombre_producto")) },
+        {
+          input: prodCategoria,
+          check: (el) => required(el.value, t("comun.categoria")),
+        },
+        {
+          input: prodNombre,
+          check: (el) => required(el.value, t("producto.nombre_producto")),
+        },
       ];
 
       if (prodTieneVariantes && prodTieneVariantes.checked) {
-        const rows = prodVariantesList ? qsa(".variant-item-row", prodVariantesList) : [];
+        const rows = prodVariantesList
+          ? qsa(".variant-item-row", prodVariantesList)
+          : [];
         if (rows.length === 0) {
           e.preventDefault();
           return;
@@ -311,22 +642,73 @@ export function initProductos() {
           const nameInput = qs('input[name="variante_nombre[]"]', row);
           const priceInput = qs('input[name="variante_precio[]"]', row);
           if (nameInput) {
-            rules.push({ input: nameInput, check: (el) => required(el.value, t("producto.variante_nombre")) });
+            rules.push({
+              input: nameInput,
+              check: (el) => required(el.value, t("producto.variante_nombre")),
+            });
           }
           if (priceInput) {
-            rules.push({ input: priceInput, check: (el) => positiveNumber(el.value, t("producto.variante_precio")) });
+            rules.push({
+              input: priceInput,
+              check: (el) =>
+                positiveNumber(el.value, t("producto.variante_precio")),
+            });
           }
         });
       } else if (prodPrecio) {
-        rules.push({ input: prodPrecio, check: (el) => positiveNumber(el.value, t("producto.precio_usd")) });
+        rules.push({
+          input: prodPrecio,
+          check: (el) => positiveNumber(el.value, t("producto.precio_usd")),
+        });
       }
 
-      if (prodImagen && prodImagen.files && prodImagen.files[0]) {
-        rules.push({ input: prodImagen, check: (el) => imageFile(el.files[0], IMAGE_OPTIONS) });
+      const fileParaValidar =
+        archivoPendiente ||
+        (prodImagen && prodImagen.files && prodImagen.files[0]);
+      if (prodImagen && fileParaValidar) {
+        rules.push({
+          input: prodImagen,
+          check: () => imageFile(fileParaValidar, IMAGE_OPTIONS),
+        });
       }
 
       if (!validateForm(form, rules)) {
         e.preventDefault();
+        return;
+      }
+
+      // Respaldo si el navegador no permitió reemplazar prodImagen.files con DataTransfer.
+      if (archivoPendiente) {
+        const actual = prodImagen && prodImagen.files && prodImagen.files[0];
+        const coincide =
+          actual &&
+          actual.size === archivoPendiente.size &&
+          actual.name === archivoPendiente.name &&
+          actual.type === archivoPendiente.type;
+
+        if (!coincide) {
+          e.preventDefault();
+          envioFetchEnCurso = true;
+          if (btnGuardar) btnGuardar.disabled = true;
+
+          const formData = new FormData(form);
+          formData.set("imagen", archivoPendiente, archivoPendiente.name);
+
+          fetch(form.action, {
+            method: "POST",
+            body: formData,
+            credentials: "same-origin",
+          })
+            .then((resp) => {
+              if (!resp.ok) throw new Error("http_error");
+              window.location.href = resp.url || window.location.href;
+            })
+            .catch(() => {
+              envioFetchEnCurso = false;
+              if (btnGuardar) btnGuardar.disabled = false;
+              mostrarErrorImagen(txtErrorSubida());
+            });
+        }
       }
     });
   }
@@ -339,14 +721,17 @@ export function initProductos() {
         form.reset();
         clearFormErrors(form);
       }
+      resetEstadoImagen("");
       if (prodId) prodId.value = "";
       if (prodEstatus) prodEstatus.checked = true;
       if (prodTieneVariantes) prodTieneVariantes.checked = false;
       syncVariantsToggle([]);
       setPreview("", t("js.sin_archivo"), false);
-      if (modalTitle) modalTitle.textContent = t("js.modal_producto_nuevo_titulo");
+      if (modalTitle)
+        modalTitle.textContent = t("js.modal_producto_nuevo_titulo");
       if (modalSub) modalSub.textContent = t("js.modal_producto_nuevo_sub");
-      if (btnGuardarText) btnGuardarText.textContent = t("comun.registrar_producto");
+      if (btnGuardarText)
+        btnGuardarText.textContent = t("comun.registrar_producto");
       syncEstatusLabel();
       openModal(modal);
     });
@@ -356,11 +741,15 @@ export function initProductos() {
   qsa(".btn-editar-producto").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (form) clearFormErrors(form);
+      const img = btn.dataset.imagen || "";
+      resetEstadoImagen(img);
       if (prodId) prodId.value = btn.dataset.id || "";
       if (prodCategoria) prodCategoria.value = btn.dataset.idcategoria || "";
       if (prodNombre) prodNombre.value = btn.dataset.nombre || "";
-      if (prodNombreChino) prodNombreChino.value = btn.dataset.nombrechino || "";
-      if (prodDescripcion) prodDescripcion.value = btn.dataset.descripcion || "";
+      if (prodNombreChino)
+        prodNombreChino.value = btn.dataset.nombrechino || "";
+      if (prodDescripcion)
+        prodDescripcion.value = btn.dataset.descripcion || "";
       if (prodPrecio) prodPrecio.value = btn.dataset.precio || "";
 
       let variantes = [];
@@ -377,12 +766,17 @@ export function initProductos() {
 
       if (prodEstatus) prodEstatus.checked = btn.dataset.estatus === "1";
       if (prodImagen) prodImagen.value = "";
-      const img = btn.dataset.imagen || "";
-      setPreview(img, img ? t("js.imagen_actual_cargada") : t("js.sin_archivo"), !!img);
+      setPreview(
+        img,
+        img ? t("js.imagen_actual_cargada") : t("js.sin_archivo"),
+        !!img,
+      );
 
-      if (modalTitle) modalTitle.textContent = t("js.modal_producto_editar_titulo");
+      if (modalTitle)
+        modalTitle.textContent = t("js.modal_producto_editar_titulo");
       if (modalSub) modalSub.textContent = t("js.modal_producto_editar_sub");
-      if (btnGuardarText) btnGuardarText.textContent = t("comun.guardar_cambios");
+      if (btnGuardarText)
+        btnGuardarText.textContent = t("comun.guardar_cambios");
       syncEstatusLabel();
       openModal(modal);
     });
@@ -398,10 +792,21 @@ export function initProductos() {
       const stEl = qs("#toggle_prod_estatus");
 
       openConfirmModal({
-        title: t(habilitar ? "js.habilitar_producto" : "js.inhabilitar_producto"),
-        message: t(habilitar ? "js.confirm_habilitar_prod" : "js.confirm_inhabilitar_prod", { "{nombre}": nombre }),
-        note: t(habilitar ? "js.nota_habilitar_prod" : "js.nota_inhabilitar_prod"),
-        confirmText: t(habilitar ? "comun.si_habilitar" : "comun.si_inhabilitar"),
+        title: t(
+          habilitar ? "js.habilitar_producto" : "js.inhabilitar_producto",
+        ),
+        message: t(
+          habilitar
+            ? "js.confirm_habilitar_prod"
+            : "js.confirm_inhabilitar_prod",
+          { "{nombre}": nombre },
+        ),
+        note: t(
+          habilitar ? "js.nota_habilitar_prod" : "js.nota_inhabilitar_prod",
+        ),
+        confirmText: t(
+          habilitar ? "comun.si_habilitar" : "comun.si_inhabilitar",
+        ),
         cancelText: t("comun.cancelar"),
         confirmVariant: habilitar ? "primary" : "danger",
         onConfirm: () => {

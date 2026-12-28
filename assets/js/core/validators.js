@@ -4,11 +4,29 @@
 
 import { qsa, t } from "./dom.js";
 
-const DEFAULT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const DEFAULT_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/pjpeg",
+  "image/png",
+  "image/webp",
+];
+const MOBILE_IMAGE_TYPES = [
+  ...DEFAULT_IMAGE_TYPES,
+  "image/heic",
+  "image/heif",
+  "image/heic-sequence",
+  "image/heif-sequence",
+  "image/gif",
+];
+const STRICT_IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i;
+const MOBILE_IMAGE_EXT_RE = /\.(jpe?g|png|webp|heic|heif|gif)$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function labelOrDefault(label) {
-  return label && String(label).trim() !== "" ? String(label).trim() : t("val.campo_generico");
+  return label && String(label).trim() !== ""
+    ? String(label).trim()
+    : t("val.campo_generico");
 }
 
 export function required(value, label) {
@@ -36,7 +54,9 @@ export function email(value) {
 }
 
 export function positiveNumber(value, label) {
-  const raw = String(value ?? "").trim().replace(",", ".");
+  const raw = String(value ?? "")
+    .trim()
+    .replace(",", ".");
   if (raw === "") {
     return t("val.numero_positivo", { ":campo": labelOrDefault(label) });
   }
@@ -50,11 +70,29 @@ export function positiveNumber(value, label) {
 export function imageFile(file, options = {}) {
   if (!file) return null;
   const maxMB = options.maxMB ?? 2;
-  const types = Array.isArray(options.types) && options.types.length > 0
-    ? options.types
-    : DEFAULT_IMAGE_TYPES;
+  const allowMobile = Boolean(options.allowMobileFormats);
+  const types =
+    Array.isArray(options.types) && options.types.length > 0
+      ? options.types.map((item) => String(item).toLowerCase())
+      : allowMobile
+        ? MOBILE_IMAGE_TYPES
+        : DEFAULT_IMAGE_TYPES;
 
-  if (!types.includes(file.type)) {
+  const mime = String(file.type || "")
+    .trim()
+    .toLowerCase();
+  const name = String(file.name || "").trim();
+  const extRe = allowMobile ? MOBILE_IMAGE_EXT_RE : STRICT_IMAGE_EXT_RE;
+
+  const mimeDesconocido = mime === "" || mime === "application/octet-stream";
+  const mimeValido =
+    mime !== "" &&
+    (types.includes(mime) ||
+      (allowMobile && mime.startsWith("image/") && mime !== "image/svg+xml"));
+  const extValida = name !== "" && extRe.test(name);
+  const desconocidoPermitido = allowMobile && mime === "" && name === "";
+
+  if (!mimeValido && !(mimeDesconocido && extValida) && !desconocidoPermitido) {
     return t("val.imagen_tipo");
   }
   if (file.size <= 0 || file.size > maxMB * 1024 * 1024) {
@@ -67,7 +105,11 @@ function getErrorContainer(input) {
   if (!input) return null;
   const uploadBox = input.closest(".upload-box");
   if (uploadBox) return uploadBox.parentElement || uploadBox;
-  return input.closest(".variant-field") || input.closest(".field") || input.parentElement;
+  return (
+    input.closest(".variant-field") ||
+    input.closest(".field") ||
+    input.parentElement
+  );
 }
 
 export function showFieldError(input, message) {

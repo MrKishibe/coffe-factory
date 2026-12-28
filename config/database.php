@@ -11,14 +11,14 @@ use PDOException;
  */
 class Database
 {
-    private static $host = '127.0.0.1';
+    private static $host = 'sql106.byetcluster.com';
     private static $port = '3306';
-    private static $dbName = 'coffe_factory';
-    private static $username = 'root';
-    private static $password = '';
+    private static $dbName = 'mseet_43772062_coffee';
+    private static $username = 'mseet_43772062';
+    private static $password = 'coffee2027';
     private static $charset = 'utf8mb4';
     private static $conn = null;
-
+    
     public static function connect(): PDO
     {
         if (self::$conn === null) {

@@ -193,6 +193,9 @@ class ProductoController extends ControladorBase
         }
 
         if ($archivo['error'] !== UPLOAD_ERR_OK) {
+            if ($archivo['error'] === UPLOAD_ERR_INI_SIZE || $archivo['error'] === UPLOAD_ERR_FORM_SIZE) {
+                $this->volverConError(t('producto.err_imagen'), $anteriores, $estatusFiltro);
+            }
             $this->volverConError(t('producto.err_subida'), $anteriores, $estatusFiltro);
         }
 
@@ -210,9 +213,12 @@ class ProductoController extends ControladorBase
             $info = @getimagesize($tmp);
             $mime = is_array($info) ? (string) ($info['mime'] ?? '') : '';
         }
+        $mime = strtolower(trim($mime));
 
         $extensiones = [
             'image/jpeg' => 'jpg',
+            'image/jpg' => 'jpg',
+            'image/pjpeg' => 'jpg',
             'image/png' => 'png',
             'image/webp' => 'webp',
         ];

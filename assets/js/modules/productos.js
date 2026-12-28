@@ -1,5 +1,5 @@
 /**
- * Coffee factory — Módulo de Gestión de Productos (CRUD, compresión/conversión móvil iOS y variantes dinámicas).
+ * Coffee factory — Módulo de Gestión de Productos (CRUD, paso directo JPG/PNG/WebP, compresión/conversión iOS y variantes dinámicas).
  */
 
 import { qs, qsa, t } from "../core/dom.js";
@@ -32,20 +32,42 @@ function esZh() {
   return (document.documentElement.lang || "").toLowerCase().startsWith("zh");
 }
 
-function txtProcesando() {
-  return esZh() ? "正在处理图片..." : "Procesando imagen...";
+function esHeic(file) {
+  const mime = String(file?.type || "")
+    .trim()
+    .toLowerCase();
+  const ext = (
+    String(file?.name || "")
+      .split(".")
+      .pop() || ""
+  ).toLowerCase();
+  return (
+    mime.includes("heic") ||
+    mime.includes("heif") ||
+    ext === "heic" ||
+    ext === "heif"
+  );
 }
 
-function txtErrorLectura() {
-  return esZh()
-    ? "无法在此设备读取该图片。请尝试使用 JPG/PNG 图片，或在 iPhone 设置 > 相机 > 格式中选择“兼容性最佳”。"
-    : 'No se pudo leer la imagen en este dispositivo. Prueba con otra foto JPG/PNG o activa "Más compatible" en Ajustes del iPhone > Cámara > Formatos.';
-}
-
-function txtErrorSubida() {
-  return esZh()
-    ? "无法上传图片，请重试。"
-    : "No se pudo subir la imagen. Intenta de nuevo.";
+function esFormatoDirecto(file) {
+  const mime = String(file?.type || "")
+    .trim()
+    .toLowerCase();
+  const ext = (
+    String(file?.name || "")
+      .split(".")
+      .pop() || ""
+  ).toLowerCase();
+  const mimeDirecto = [
+    "image/jpeg",
+    "image/jpg",
+    "image/pjpeg",
+    "image/png",
+    "image/webp",
+  ].includes(mime);
+  const mimeDesconocido = mime === "" || mime === "application/octet-stream";
+  const extDirecta = ["jpg", "jpeg", "png", "webp"].includes(ext);
+  return mimeDirecto || (mimeDesconocido && extDirecta);
 }
 
 function normalizarNombreJpg(nombreOriginal) {
@@ -55,6 +77,92 @@ function normalizarNombreJpg(nombreOriginal) {
     limpio.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "_") ||
     "producto";
   return `${base}.jpg`;
+}
+
+function normalizarArchivoDirecto(file) {
+  const mime = String(file.type || "")
+    .trim()
+    .toLowerCase();
+  const ext = (
+    String(file.name || "")
+      .split(".")
+      .pop() || ""
+  ).toLowerCase();
+
+  if (mime === "image/jpeg" || mime === "image/png" || mime === "image/webp") {
+    return file;
+  }
+
+  let mimeFinal = "image/jpeg";
+  let nombreFinal =
+    String(file.name || "producto.jpg").trim() || "producto.jpg";
+
+  if (
+    mime === "image/png" ||
+    ((mime === "" || mime === "application/octet-stream") && ext === "png")
+  ) {
+    mimeFinal = "image/png";
+    if (!/\.png$/i.test(nombreFinal)) nombreFinal = "producto.png";
+  } else if (
+    mime === "image/webp" ||
+    ((mime === "" || mime === "application/octet-stream") && ext === "webp")
+  ) {
+    mimeFinal = "image/webp";
+    if (!/\.webp$/i.test(nombreFinal)) nombreFinal = "producto.webp";
+  } else if (!/\.jpe?g$/i.test(nombreFinal)) {
+    nombreFinal = normalizarNombreJpg(nombreFinal);
+  }
+
+  return new File([file], nombreFinal, {
+    type: mimeFinal,
+    lastModified: file.lastModified || Date.now(),
+  });
+}
+
+function txtProcesando() {
+  return esZh() ? "正在处理图片..." : "Procesando imagen...";
+}
+
+function txtErrorLectura(file, err) {
+  const nombre = String(file?.name || "sin nombre").trim();
+  const tipo = String(file?.type || "sin MIME").trim();
+  const mb =
+    file && typeof file.size === "number"
+      ? (file.size / (1024 * 1024)).toFixed(2)
+      : "?";
+  const motivo = String(err?.message || err?.name || "error_lectura");
+  const detalle = `${nombre} · ${tipo} · ${mb} MB · ${motivo}`;
+
+  if (esHeic(file)) {
+    return esZh()
+      ? `当前浏览器无法转换 HEIC/HEIF 图片，请改用 JPG、PNG 或 WebP 图片（${detalle}）。`
+      : `Este navegador no puede convertir fotos HEIC/HEIF. Sube una imagen JPG, PNG o WebP (en iPhone puedes activar "Más compatible" en Ajustes → Cámara → Formatos). (${detalle})`;
+  }
+
+  return esZh()
+    ? `无法读取或处理该图片，请尝试其他 JPG/PNG/WebP 图片（${detalle}）。`
+    : `No se pudo leer o procesar la imagen. Prueba con otro archivo JPG, PNG o WebP. (${detalle})`;
+}
+
+function txtErrorSubida() {
+  return esZh()
+    ? "无法上传图片，请重试。"
+    : "No se pudo subir la imagen. Intenta de nuevo.";
+}
+
+function leerComoDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string" && reader.result.length > 0) {
+        resolve(reader.result);
+      } else {
+        reject(new Error("filereader_vacio"));
+      }
+    };
+    reader.onerror = () => reject(new Error("filereader_error"));
+    reader.readAsDataURL(file);
+  });
 }
 
 function cargarElementoImagen(src) {
@@ -79,16 +187,22 @@ function cargarElementoImagen(src) {
 }
 
 async function decodificarImagen(file) {
-  const objUrl = URL.createObjectURL(file);
+  // 1) ObjectURL + <img> (rápido y bajo consumo de memoria en móvil)
+  let objUrl = "";
   try {
+    objUrl = URL.createObjectURL(file);
     const loaded = await cargarElementoImagen(objUrl);
     return {
       ...loaded,
       cleanup: () => URL.revokeObjectURL(objUrl),
     };
-  } catch (_err) {
-    URL.revokeObjectURL(objUrl);
-    if (typeof window.createImageBitmap === "function") {
+  } catch (_errUrl) {
+    if (objUrl) URL.revokeObjectURL(objUrl);
+  }
+
+  // 2) createImageBitmap (útil si img-src bloquea blob:)
+  if (typeof window.createImageBitmap === "function") {
+    try {
       const bitmap = await window.createImageBitmap(file);
       if (bitmap.width > 0 && bitmap.height > 0) {
         return {
@@ -100,9 +214,15 @@ async function decodificarImagen(file) {
           },
         };
       }
+      if (typeof bitmap.close === "function") bitmap.close();
+    } catch (_errBitmap) {
+      // Continúa al respaldo FileReader.
     }
-    throw new Error("no_decodificable");
   }
+
+  // 3) FileReader + <img> (último respaldo)
+  const dataUrl = await leerComoDataUrl(file);
+  return cargarElementoImagen(dataUrl);
 }
 
 function canvasToBlob(canvas, type, quality) {
@@ -121,38 +241,6 @@ function canvasToBlob(canvas, type, quality) {
 async function prepararImagenParaSubida(file) {
   const decoded = await decodificarImagen(file);
   try {
-    const mime = String(file.type || "")
-      .trim()
-      .toLowerCase();
-    const extLower = (
-      String(file.name || "")
-        .split(".")
-        .pop() || ""
-    ).toLowerCase();
-    const esPngOWebp =
-      mime === "image/png" ||
-      mime === "image/webp" ||
-      (mime === "" && (extLower === "png" || extLower === "webp"));
-
-    // Conserva PNG/WebP ligeros sin pérdida de transparencia.
-    if (
-      esPngOWebp &&
-      file.size <= MAX_IMAGE_MB * 1024 * 1024 &&
-      decoded.width <= 2000 &&
-      decoded.height <= 2000
-    ) {
-      if (mime === "") {
-        const mimeFinal = extLower === "webp" ? "image/webp" : "image/png";
-        const nombreFinal =
-          file.name || (extLower === "webp" ? "producto.webp" : "producto.png");
-        return new File([file], nombreFinal, {
-          type: mimeFinal,
-          lastModified: Date.now(),
-        });
-      }
-      return file;
-    }
-
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("sin_canvas");
@@ -283,9 +371,10 @@ export function initProductos() {
     if (btnGuardar) btnGuardar.disabled = false;
   };
 
-  const setPreview = (src, filename, showRemove) => {
+  const setPreview = (src, filename, showRemove, fallbackFile = null) => {
     if (prodPreviewImg) {
       if (src) {
+        let intentoDataUrl = false;
         prodPreviewImg.onload = () => {
           if (prodPreviewImg.naturalWidth > 0) {
             prodPreviewImg.classList.add("is-visible");
@@ -294,6 +383,22 @@ export function initProductos() {
           }
         };
         prodPreviewImg.onerror = () => {
+          if (fallbackFile && !intentoDataUrl) {
+            intentoDataUrl = true;
+            leerComoDataUrl(fallbackFile)
+              .then((dataUrl) => {
+                if (archivoPendiente === fallbackFile) {
+                  prodPreviewImg.src = dataUrl;
+                }
+              })
+              .catch(() => {
+                prodPreviewImg.removeAttribute("src");
+                prodPreviewImg.classList.remove("is-visible");
+                if (prodPreviewPlaceholder)
+                  prodPreviewPlaceholder.style.display = "flex";
+              });
+            return;
+          }
           prodPreviewImg.removeAttribute("src");
           prodPreviewImg.classList.remove("is-visible");
           if (prodPreviewPlaceholder)
@@ -322,6 +427,30 @@ export function initProductos() {
     if (prodQuitarWrap)
       prodQuitarWrap.style.display = showRemove ? "inline-flex" : "none";
     if (prodQuitar) prodQuitar.checked = false;
+  };
+
+  const mostrarPreviewArchivo = (archivo, token) => {
+    liberarPreviewUrl();
+    let srcPreview = "";
+    try {
+      previewObjectUrl = URL.createObjectURL(archivo);
+      srcPreview = previewObjectUrl;
+    } catch (_errUrl) {
+      srcPreview = "";
+    }
+
+    if (srcPreview) {
+      setPreview(srcPreview, archivo.name, Boolean(imagenActualUrl), archivo);
+    } else {
+      setPreview("", archivo.name, Boolean(imagenActualUrl));
+      leerComoDataUrl(archivo)
+        .then((dataUrl) => {
+          if (token === versionSeleccion) {
+            setPreview(dataUrl, archivo.name, Boolean(imagenActualUrl));
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   const mostrarErrorImagen = (mensaje) => {
@@ -478,7 +607,7 @@ export function initProductos() {
     refreshVariantRows();
   };
 
-  // Vista previa, conversión a JPG (HEIC/iPhone) y validación de imagen
+  // Vista previa, paso directo (JPG/PNG/WebP <= 2 MB) y conversión móvil (HEIC / > 2 MB)
   if (prodImagen) {
     prodImagen.addEventListener("change", async () => {
       if (asignandoInput) return;
@@ -501,6 +630,34 @@ export function initProductos() {
       }
 
       const token = ++versionSeleccion;
+
+      // Camino directo: JPG/PNG/WebP de hasta 2 MB sin pasar por <canvas>
+      if (
+        esFormatoDirecto(file) &&
+        file.size > 0 &&
+        file.size <= MAX_IMAGE_MB * 1024 * 1024
+      ) {
+        const archivoFinal = normalizarArchivoDirecto(file);
+        archivoPendiente = archivoFinal;
+
+        if (archivoFinal !== file) {
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(archivoFinal);
+            asignandoInput = true;
+            prodImagen.files = dt.files;
+          } catch (_dtErr) {
+            // Respaldo automático con fetch + FormData al enviar.
+          } finally {
+            asignandoInput = false;
+          }
+        }
+
+        mostrarPreviewArchivo(archivoFinal, token);
+        return;
+      }
+
+      // Camino de compresión / conversión (HEIC, > 2 MB u otros formatos de imagen)
       procesandoImagen = true;
       if (btnGuardar) btnGuardar.disabled = true;
       if (prodFilename) prodFilename.textContent = txtProcesando();
@@ -537,14 +694,8 @@ export function initProductos() {
           asignandoInput = false;
         }
 
-        liberarPreviewUrl();
-        previewObjectUrl = URL.createObjectURL(archivoFinal);
-        setPreview(
-          previewObjectUrl,
-          archivoFinal.name,
-          Boolean(imagenActualUrl),
-        );
-      } catch (_err) {
+        mostrarPreviewArchivo(archivoFinal, token);
+      } catch (err) {
         if (token !== versionSeleccion) return;
         prodImagen.value = "";
         archivoPendiente = null;
@@ -553,7 +704,7 @@ export function initProductos() {
           imagenActualUrl ? t("js.imagen_actual_cargada") : t("js.sin_archivo"),
           Boolean(imagenActualUrl),
         );
-        mostrarErrorImagen(txtErrorLectura());
+        mostrarErrorImagen(txtErrorLectura(file, err));
       } finally {
         if (token === versionSeleccion) {
           procesandoImagen = false;

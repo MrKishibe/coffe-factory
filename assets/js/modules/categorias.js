@@ -2,10 +2,19 @@
  * Coffee factory — Módulo de Gestión de Categorías.
  */
 
-import { qs, qsa, t } from "../core/dom.js";
-import { openConfirmModal, openModal } from "../core/modal.js";
+import { openModal } from "../core/modal.js";
 import { setupTable } from "../core/table.js";
-import { clearFieldError, clearFormErrors, required, validateForm } from "../core/validators.js";
+import {
+  clearFormErrors,
+  openToggleConfirm,
+  prepareFormValidation,
+  qs,
+  qsa,
+  required,
+  setInputValue,
+  t,
+  validateForm,
+} from "../helpers/index.js";
 
 export function initCategorias() {
   const tableBody = qs("#categoriasTableBody");
@@ -38,8 +47,7 @@ export function initCategorias() {
   };
 
   if (form) {
-    form.setAttribute("novalidate", "novalidate");
-    form.addEventListener("input", (e) => clearFieldError(e.target));
+    prepareFormValidation(form);
     form.addEventListener("submit", (e) => {
       const ok = validateForm(form, [
         { input: catNombre, check: (el) => required(el.value, t("categoria.nombre")) },
@@ -72,22 +80,17 @@ export function initCategorias() {
       const nombre = btn.getAttribute("data-nombre") || "";
       const estatus = btn.getAttribute("data-estatus") || "0";
       const habilitar = estatus === "1";
-      const toggleForm = qs("#modalCategoriaEstatus form");
-      const idEl = qs("#catEstatusId");
-      const valEl = qs("#catEstatusValor");
 
-      openConfirmModal({
-        title: t(habilitar ? "categoria.btn_habilitar" : "categoria.btn_inhabilitar"),
-        message: t(habilitar ? "js.confirm_habilitar_cat" : "js.confirm_inhabilitar_cat", { "{nombre}": nombre }),
-        note: t(habilitar ? "js.nota_habilitar_cat" : "js.nota_inhabilitar_cat"),
-        confirmText: t(habilitar ? "comun.si_habilitar" : "comun.si_inhabilitar"),
-        cancelText: t("comun.cancelar"),
-        confirmVariant: habilitar ? "primary" : "danger",
-        onConfirm: () => {
-          if (!toggleForm) return;
-          if (idEl) idEl.value = btn.getAttribute("data-id") || "0";
-          if (valEl) valEl.value = estatus;
-          toggleForm.submit();
+      openToggleConfirm({
+        habilitar,
+        nombre,
+        titleKey: habilitar ? "categoria.btn_habilitar" : "categoria.btn_inhabilitar",
+        messageKey: habilitar ? "js.confirm_habilitar_cat" : "js.confirm_inhabilitar_cat",
+        noteKey: habilitar ? "js.nota_habilitar_cat" : "js.nota_inhabilitar_cat",
+        formSelector: "#modalCategoriaEstatus form",
+        onApply: () => {
+          setInputValue("#catEstatusId", btn.getAttribute("data-id") || "0");
+          setInputValue("#catEstatusValor", estatus);
         },
       });
     });

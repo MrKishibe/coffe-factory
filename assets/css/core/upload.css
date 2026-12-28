@@ -1,0 +1,144 @@
+/* ===========================================
+   Coffee factory — Core: subida de imagen, preview y estado de conversión
+   =========================================== */
+
+.upload-box {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  padding: 18px;
+  border: 1px dashed #D6C8B6;
+  border-radius: 14px;
+  background: #FCFAF7;
+}
+
+.upload-preview {
+  width: 96px;
+  height: 96px;
+  border-radius: 14px;
+  background: #F1EAE0;
+  border: 1px solid #E6DDD0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.upload-preview-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+
+.upload-preview-img.is-visible {
+  display: block;
+}
+
+.upload-preview-placeholder {
+  color: #B8A994;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-preview-placeholder svg {
+  width: 32px;
+  height: 32px;
+}
+
+.upload-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.upload-title {
+  margin: 0;
+  font-size: .9rem;
+  font-weight: 700;
+  color: #24160E;
+}
+
+.upload-hint {
+  margin: 5px 0 14px;
+  font-size: .78rem;
+  color: #7A6A58;
+  line-height: 1.6;
+}
+
+.upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.upload-btn {
+  position: relative;
+  cursor: pointer;
+}
+
+.upload-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 1px, 1px);
+  white-space: nowrap;
+  border: 0;
+}
+
+.upload-filename {
+  font-size: .78rem;
+  color: #7A6A58;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+
+.upload-remove {
+  margin-top: 12px;
+  color: #C0392B;
+}
+
+.upload-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.upload-status.is-loading {
+  background: #F3E8DB;
+  border: 1px solid #DCCFBE;
+  color: #4A2C16;
+}
+
+.upload-status.is-success {
+  background: #E8F5EE;
+  border: 1px solid #CFE8D9;
+  color: #1F7A4C;
+}
+
+@media (max-width: 640px) {
+  .upload-box {
+    flex-direction: column;
+  }
+  .upload-preview {
+    width: 100%;
+    max-width: 160px;
+    height: 120px;
+  }
+}

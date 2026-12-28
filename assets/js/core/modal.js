@@ -2,7 +2,7 @@
  * Coffee factory — Controlador único de modales, confirmaciones y lightbox.
  */
 
-import { escapeHtml, qs, qsa, t } from "./dom.js";
+import { escapeHtml, qs, qsa, t } from "../helpers/dom.js";
 
 let initialized = false;
 let activeConfirmCallback = null;

@@ -305,6 +305,7 @@ $mapaVariantes = $variantesPorProducto ?? [];
                   <input class="upload-input" type="file" name="imagen" id="prod_imagen" accept="image/*" />
                   <span class="upload-filename" id="prod_filename"><?= esc(t('js.sin_archivo')) ?></span>
                 </div>
+                <span class="upload-status" id="prod_upload_status" role="status" hidden></span>
                 <label class="check-field upload-remove" id="prod_quitar_wrap" style="display:none;">
                   <input type="checkbox" name="quitar_imagen" value="1" id="prod_quitar_imagen" />
                   <span><?= esc(t('producto.quitar_imagen')) ?></span>

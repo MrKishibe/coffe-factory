@@ -1,5 +1,6 @@
 /**
- * Coffee factory — Motor centralizado de validaciones (ES / 中文).
+ * Coffee factory — Helper: Motor centralizado de validaciones (ES / 中文).
+ * Compartido por login, productos, variantes, categorías, usuarios y mi cuenta.
  */
 
 import { qsa, t } from "./dom.js";
@@ -11,6 +12,7 @@ const DEFAULT_IMAGE_TYPES = [
   "image/png",
   "image/webp",
 ];
+
 const MOBILE_IMAGE_TYPES = [
   ...DEFAULT_IMAGE_TYPES,
   "image/heic",
@@ -19,6 +21,7 @@ const MOBILE_IMAGE_TYPES = [
   "image/heif-sequence",
   "image/gif",
 ];
+
 const STRICT_IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i;
 const MOBILE_IMAGE_EXT_RE = /\.(jpe?g|png|webp|heic|heif|gif)$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -29,6 +32,7 @@ function labelOrDefault(label) {
     : t("val.campo_generico");
 }
 
+/** Valida que el campo no esté vacío. */
 export function required(value, label) {
   const str = String(value ?? "").trim();
   if (str === "") {
@@ -37,6 +41,7 @@ export function required(value, label) {
   return null;
 }
 
+/** Valida la longitud mínima de una cadena. */
 export function minLength(value, min, label) {
   const str = String(value ?? "");
   if (str.length < min) {
@@ -45,6 +50,7 @@ export function minLength(value, min, label) {
   return null;
 }
 
+/** Valida formato básico de correo electrónico. */
 export function email(value) {
   const str = String(value ?? "").trim();
   if (str === "" || !EMAIL_RE.test(str)) {
@@ -53,10 +59,9 @@ export function email(value) {
   return null;
 }
 
+/** Valida un número válido mayor o igual a 0 (acepta coma o punto decimal). */
 export function positiveNumber(value, label) {
-  const raw = String(value ?? "")
-    .trim()
-    .replace(",", ".");
+  const raw = String(value ?? "").trim().replace(",", ".");
   if (raw === "") {
     return t("val.numero_positivo", { ":campo": labelOrDefault(label) });
   }
@@ -67,6 +72,10 @@ export function positiveNumber(value, label) {
   return null;
 }
 
+/**
+ * Valida tipo y tamaño máximo de un archivo de imagen.
+ * Con `allowMobileFormats: true` permite también HEIC/HEIF/GIF antes de convertir.
+ */
 export function imageFile(file, options = {}) {
   if (!file) return null;
   const maxMB = options.maxMB ?? 2;
@@ -78,9 +87,7 @@ export function imageFile(file, options = {}) {
         ? MOBILE_IMAGE_TYPES
         : DEFAULT_IMAGE_TYPES;
 
-  const mime = String(file.type || "")
-    .trim()
-    .toLowerCase();
+  const mime = String(file.type || "").trim().toLowerCase();
   const name = String(file.name || "").trim();
   const extRe = allowMobile ? MOBILE_IMAGE_EXT_RE : STRICT_IMAGE_EXT_RE;
 
@@ -112,6 +119,7 @@ function getErrorContainer(input) {
   );
 }
 
+/** Muestra un mensaje de error inline debajo del campo indicado. */
 export function showFieldError(input, message) {
   if (!input) return;
   clearFieldError(input);
@@ -120,9 +128,7 @@ export function showFieldError(input, message) {
   input.setAttribute("aria-invalid", "true");
 
   const uploadBox = input.closest(".upload-box");
-  if (uploadBox) {
-    uploadBox.classList.add("is-invalid");
-  }
+  if (uploadBox) uploadBox.classList.add("is-invalid");
 
   const container = getErrorContainer(input);
   if (!container) return;
@@ -135,27 +141,25 @@ export function showFieldError(input, message) {
   container.appendChild(err);
 }
 
+/** Limpia el estado de error inline de un campo específico. */
 export function clearFieldError(input) {
   if (!input) return;
   input.classList.remove("is-invalid");
   input.removeAttribute("aria-invalid");
 
   const uploadBox = input.closest(".upload-box");
-  if (uploadBox) {
-    uploadBox.classList.remove("is-invalid");
-  }
+  if (uploadBox) uploadBox.classList.remove("is-invalid");
 
   const container = getErrorContainer(input);
   if (!container) return;
 
   const key = input.id || input.name || "";
   qsa(".field-error", container).forEach((el) => {
-    if (!key || el.dataset.errorFor === key) {
-      el.remove();
-    }
+    if (!key || el.dataset.errorFor === key) el.remove();
   });
 }
 
+/** Elimina todos los errores inline dentro de un formulario. */
 export function clearFormErrors(form) {
   if (!form) return;
   qsa(".is-invalid", form).forEach((el) => {
@@ -166,8 +170,7 @@ export function clearFormErrors(form) {
 }
 
 /**
- * Valida un formulario según una lista de reglas:
- * [{ input: HTMLInputElement, check: () => string|null }, ...]
+ * Valida un formulario según reglas [{ input, check: (el) => string|null }].
  * Muestra errores inline, enfoca el primer campo inválido y devuelve true/false.
  */
 export function validateForm(form, rules) {

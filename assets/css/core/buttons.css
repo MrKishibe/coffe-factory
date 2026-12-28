@@ -1,0 +1,224 @@
+/* ===========================================
+   Coffee factory — Core: badges, botones y acciones de fila
+   =========================================== */
+
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.badge-active {
+  background: #E8F5EE;
+  color: #1F7A4C;
+  border-color: #CFE8D9;
+}
+
+.badge-inactive {
+  background: #FDECEA;
+  color: #C0392B;
+  border-color: #F6D0CC;
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-family: "Inter", sans-serif;
+  font-size: .86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .18s ease;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.btn-sm {
+  padding: 8px 14px;
+  font-size: .8rem;
+}
+
+.btn-primary {
+  background: #4A2C16;
+  color: #FFFFFF;
+  border-color: #4A2C16;
+  box-shadow: 0 2px 6px rgba(74, 44, 22, .16);
+}
+
+.btn-primary:hover {
+  background: #3A2211;
+  border-color: #3A2211;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: #FFFFFF;
+  color: #4A2C16;
+  border-color: #DCCFBE;
+}
+
+.btn-secondary:hover {
+  background: #F7F2EA;
+  border-color: #CDB89D;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #4A2C16;
+  border-color: transparent;
+}
+
+.btn-ghost:hover {
+  background: #F1EAE0;
+}
+
+.btn-danger-soft {
+  background: #FDECEA;
+  color: #C0392B;
+  border-color: #F2CFCB;
+}
+
+.btn-danger-soft:hover {
+  background: #F9DEDB;
+}
+
+.btn-filter-active {
+  background: #F3E8DB;
+  color: #24160E;
+  border-color: #9D8266;
+  box-shadow: 0 0 0 3px rgba(157, 130, 102, 0.16);
+}
+
+.btn-filter-active:hover {
+  background: #E9DAC7;
+  color: #24160E;
+  border-color: #4A2C16;
+  transform: translateY(-1px);
+}
+
+.btn-filter-active .btn-icon {
+  color: #4A2C16;
+}
+
+.btn-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: rgba(36, 22, 14, .08);
+  color: inherit;
+  font-size: .72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.btn-primary .btn-count {
+  background: rgba(255, 255, 255, .18);
+  color: #FFFFFF;
+}
+
+.btn-secondary .btn-count {
+  background: #EFE7DD;
+  color: #4A2C16;
+}
+
+/* ---------- Botones de icono en tablas ---------- */
+.action-btns,
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #E6DDD0;
+  background: #FFFFFF;
+  color: #7A6A58;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all .18s ease;
+  padding: 0;
+}
+
+.icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.icon-btn:hover {
+  background: #F7F2EA;
+  color: #4A2C16;
+  border-color: #D6C8B6;
+}
+
+.icon-btn.edit {
+  color: #4A2C16;
+  border-color: #DCCFBE;
+  background: #FBF8F4;
+}
+
+.icon-btn.edit:hover {
+  background: #F3EBE1;
+  border-color: #9D8266;
+  color: #24160E;
+}
+
+.icon-btn.danger {
+  color: #C0392B;
+  border-color: #F2D6D3;
+  background: #FFF9F8;
+}
+
+.icon-btn.danger:hover {
+  background: #FDECEA;
+  border-color: #E8B9B4;
+}
+
+.icon-btn.success,
+.icon-btn-success {
+  color: #1F7A4C;
+  border-color: #CFE8D9;
+  background: #F6FBF8;
+}
+
+.icon-btn.success:hover,
+.icon-btn-success:hover {
+  background: #E8F5EE;
+  color: #1F7A4C;
+  border-color: #A9D4BC;
+}
+
+.icon-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  pointer-events: none;
+}

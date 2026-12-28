@@ -2,17 +2,22 @@
  * Coffee factory — Módulo de Gestión de Usuarios del personal.
  */
 
-import { escapeHtml, qs, qsa, t } from "../core/dom.js";
-import { openConfirmModal, openModal } from "../core/modal.js";
+import { openModal } from "../core/modal.js";
 import { setupTable } from "../core/table.js";
 import {
-  clearFieldError,
   clearFormErrors,
   email,
+  escapeHtml,
   minLength,
+  openToggleConfirm,
+  prepareFormValidation,
+  qs,
+  qsa,
   required,
+  setInputValue,
+  t,
   validateForm,
-} from "../core/validators.js";
+} from "../helpers/index.js";
 
 export function initUsuarios() {
   const tableBody = qs("#usuariosTableBody");
@@ -41,8 +46,7 @@ export function initUsuarios() {
   const btnGuardar = qs("#btnGuardarUsuario");
 
   if (form) {
-    form.setAttribute("novalidate", "novalidate");
-    form.addEventListener("input", (e) => clearFieldError(e.target));
+    prepareFormValidation(form);
     form.addEventListener("submit", (e) => {
       const isEdit = !!(usrId && usrId.value && Number(usrId.value) > 0);
       const rules = [
@@ -113,22 +117,17 @@ export function initUsuarios() {
       if (btn.disabled) return;
       const habilitar = btn.dataset.accion === "habilitar";
       const nombre = btn.dataset.nombre || "";
-      const toggleForm = qs("#modalToggleUsuario form");
-      const idEl = qs("#toggle_usr_id");
-      const stEl = qs("#toggle_usr_estatus");
 
-      openConfirmModal({
-        title: t(habilitar ? "js.habilitar_usuario" : "js.inhabilitar_usuario"),
-        message: t(habilitar ? "js.confirm_habilitar_usr" : "js.confirm_inhabilitar_usr", { "{nombre}": nombre }),
-        note: t(habilitar ? "js.nota_habilitar_usr" : "js.nota_inhabilitar_usr"),
-        confirmText: t(habilitar ? "comun.si_habilitar" : "comun.si_inhabilitar"),
-        cancelText: t("comun.cancelar"),
-        confirmVariant: habilitar ? "primary" : "danger",
-        onConfirm: () => {
-          if (!toggleForm) return;
-          if (idEl) idEl.value = btn.dataset.id || "";
-          if (stEl) stEl.value = habilitar ? "1" : "0";
-          toggleForm.submit();
+      openToggleConfirm({
+        habilitar,
+        nombre,
+        titleKey: habilitar ? "js.habilitar_usuario" : "js.inhabilitar_usuario",
+        messageKey: habilitar ? "js.confirm_habilitar_usr" : "js.confirm_inhabilitar_usr",
+        noteKey: habilitar ? "js.nota_habilitar_usr" : "js.nota_inhabilitar_usr",
+        formSelector: "#modalToggleUsuario form",
+        onApply: () => {
+          setInputValue("#toggle_usr_id", btn.dataset.id || "");
+          setInputValue("#toggle_usr_estatus", habilitar ? "1" : "0");
         },
       });
     });
@@ -164,8 +163,7 @@ export function initMiCuenta() {
   const nueva = qs("#perfil_nueva_clave");
   const confirmar = qs("#perfil_confirmar_clave");
 
-  form.setAttribute("novalidate", "novalidate");
-  form.addEventListener("input", (e) => clearFieldError(e.target));
+  prepareFormValidation(form);
   form.addEventListener("submit", (e) => {
     const rules = [
       { input: nombre, check: (el) => required(el.value, t("comun.nombre")) },

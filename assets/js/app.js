@@ -3,9 +3,8 @@
  * Inicializa utilidades globales y solo ejecuta el módulo de la vista actual.
  */
 
-import { qs, t } from "./core/dom.js";
 import { initModals } from "./core/modal.js";
-import { clearFieldError, email, required, validateForm } from "./core/validators.js";
+import { email, prepareFormValidation, qs, required, t, validateForm } from "./helpers/index.js";
 import { initCategorias } from "./modules/categorias.js";
 import { initMenuPublico } from "./modules/menu-publico.js";
 import { initProductos } from "./modules/productos.js";
@@ -19,8 +18,7 @@ function initLoginForm() {
   const correoInput = qs('input[name="correo"]', loginForm);
   const claveInput = qs('input[name="contraseña"]', loginForm);
 
-  loginForm.setAttribute("novalidate", "novalidate");
-  loginForm.addEventListener("input", (e) => clearFieldError(e.target));
+  prepareFormValidation(loginForm);
   loginForm.addEventListener("submit", (e) => {
     const ok = validateForm(loginForm, [
       { input: correoInput, check: (el) => email(el.value) },

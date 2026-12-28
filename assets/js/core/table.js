@@ -2,7 +2,7 @@
  * Coffee factory — Helper reutilizable para búsqueda, tamaño de página y paginación en tablas.
  */
 
-import { debounce, qs, qsa, t } from "./dom.js";
+import { debounce, qs, qsa, t } from "../helpers/dom.js";
 
 export function setupTable({
   tbodyId,

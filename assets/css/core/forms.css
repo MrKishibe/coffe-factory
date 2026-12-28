@@ -1,0 +1,209 @@
+/* ===========================================
+   Coffee factory — Core: formularios, inputs, checkboxes y switches
+   =========================================== */
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+
+.field > span,
+.field-label {
+  font-size: .82rem;
+  font-weight: 700;
+  color: #24160E;
+}
+
+.field-hint {
+  font-size: .75rem;
+  color: #7A6A58;
+  line-height: 1.5;
+  margin-top: -2px;
+}
+
+.input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #E6DDD0;
+  background: #FFFFFF;
+  color: #24160E;
+  font: inherit;
+  font-size: .88rem;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.input::placeholder {
+  color: #A89A8C;
+}
+
+.input:hover {
+  border-color: #D0C0AA;
+}
+
+.input:focus {
+  border-color: #9D8266;
+  box-shadow: 0 0 0 4px rgba(157, 130, 102, .12);
+}
+
+.input-sm {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: .82rem;
+}
+
+.input-area {
+  min-height: 100px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+select.input {
+  cursor: pointer;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237A6A58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.check-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: .84rem;
+  color: #4A2C16;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check-field input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #4A2C16;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .field-full {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Toggle / switch ---------- */
+.toggle-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 18px;
+  border: 1px solid #E6DDD0;
+  border-radius: 12px;
+  background: #FCFAF7;
+}
+
+.toggle-box-title {
+  display: block;
+  font-size: .88rem;
+  font-weight: 700;
+  color: #24160E;
+  margin-bottom: 3px;
+}
+
+.toggle-box-hint {
+  display: block;
+  font-size: .77rem;
+  color: #7A6A58;
+  line-height: 1.55;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch-slider {
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: #D6CFC6;
+  position: relative;
+  transition: background-color .2s ease;
+  flex: 0 0 auto;
+}
+
+.switch-slider::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  transition: transform .2s ease;
+}
+
+.switch input:checked + .switch-slider {
+  background: #1F7A4C;
+}
+
+.switch input:checked + .switch-slider::before {
+  transform: translateX(20px);
+}
+
+.switch input:focus-visible + .switch-slider {
+  outline: 2px solid #9D8266;
+  outline-offset: 2px;
+}
+
+.switch-label {
+  font-size: .82rem;
+  font-weight: 700;
+  color: #4A2C16;
+  min-width: 74px;
+}
+
+@media (max-width: 640px) {
+  .toggle-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

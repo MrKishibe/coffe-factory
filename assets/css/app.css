@@ -3,18 +3,24 @@
    Orden estricto de cascada (sin bundler).
    =========================================== */
 
-/* Core / utilidades y componentes compartidos */
+/* 1. Core: base, botones, formularios, subida, modales y tablas */
 @import url("./core/base.css");
-@import url("./core/components.css");
+@import url("./core/buttons.css");
+@import url("./core/forms.css");
+@import url("./core/upload.css");
 @import url("./core/modal.css");
 @import url("./core/table.css");
 
-/* Módulos por sección */
-@import url("./modules/menu-publico.css");
-@import url("./modules/admin-layout.css");
+/* 2. Menú público */
+@import url("./modules/menu/background.css");
+@import url("./modules/menu/header.css");
+@import url("./modules/menu/cards.css");
+
+/* 3. Panel de administración */
+@import url("./modules/admin/sidebar.css");
+@import url("./modules/admin/topbar.css");
 @import url("./modules/dashboard.css");
 @import url("./modules/productos.css");
-@import url("./modules/auth.css");
 
-/* TEST cache-bust (quitar al confirmar) */
-body::after{content:"CSS actualizado OK";position:fixed;right:10px;bottom:10px;font:12px/1.2 sans-serif;background:#2f7d4f;color:#fff;padding:6px 10px;border-radius:999px;z-index:99999;opacity:.9;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+/* 4. Autenticación */
+@import url("./modules/auth.css");

@@ -2,8 +2,8 @@
  * Coffee factory — Sidebar móvil, acordeón "Gestión" y cierre de sesión con confirmación.
  */
 
-import { qs, qsa, t } from "../core/dom.js";
 import { openConfirmModal } from "../core/modal.js";
+import { qs, qsa, t } from "../helpers/dom.js";
 
 export function closeSidebar() {
   const sidebar = qs("#adminSidebar");

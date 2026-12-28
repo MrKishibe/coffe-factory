@@ -3,7 +3,7 @@
  * Nota: la delegación del lightbox (.js-ver-imagen) se inicializa globalmente en core/modal.js.
  */
 
-import { debounce, qs } from "../core/dom.js";
+import { debounce, qs } from "../helpers/dom.js";
 
 export function initMenuPublico() {
   const menuInput = qs("#menuSearch");

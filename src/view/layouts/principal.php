@@ -44,8 +44,20 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="<?= esc(recurso('css/style.css')) ?>?v=<?= versionAssets() ?>" />
-  <link rel="stylesheet" href="<?= esc(recurso('css/app.css')) ?>?v=<?= versionAssets() ?>" />
+  <link rel="stylesheet" href="<?= esc(asset_url('assets/css/style.css')) ?>" />
+  <?php foreach ([
+    'assets/css/core/base.css',
+    'assets/css/core/components.css',
+    'assets/css/core/modal.css',
+    'assets/css/core/table.css',
+    'assets/css/modules/menu-publico.css',
+    'assets/css/modules/admin-layout.css',
+    'assets/css/modules/dashboard.css',
+    'assets/css/modules/productos.css',
+    'assets/css/modules/auth.css',
+  ] as $cssAsset): ?>
+  <link rel="stylesheet" href="<?= esc(asset_url($cssAsset)) ?>" />
+  <?php endforeach; ?>
 </head>
 <body class="category-<?= esc((string) ($categoriaActiva > 0 ? $categoriaActiva : 'cafe-caliente')) ?><?= $enPanel ? ' admin-body' : '' ?><?= $esAuth ? ' auth-body' : '' ?>">
 
@@ -388,6 +400,7 @@ $gestionAbierta = in_array($rutaActual, ['producto', 'admin', 'categoria', 'cate
   </div>
 
   <script>window.CF_I18N = <?= tDiccionarioJs() ?>;</script>
-  <script type="module" src="<?= esc(recurso('js/app.js')) ?>?v=<?= versionAssets() ?>"></script>
+  <script type="importmap"><?= importMapAssetsJs() ?></script>
+  <script type="module" src="<?= esc(asset_url('assets/js/app.js')) ?>"></script>
 </body>
 </html>

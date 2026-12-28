@@ -15,3 +15,6 @@
 @import url("./modules/dashboard.css");
 @import url("./modules/productos.css");
 @import url("./modules/auth.css");
+
+/* TEST cache-bust (quitar al confirmar) */
+body::after{content:"CSS actualizado OK";position:fixed;right:10px;bottom:10px;font:12px/1.2 sans-serif;background:#2f7d4f;color:#fff;padding:6px 10px;border-radius:999px;z-index:99999;opacity:.9;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}

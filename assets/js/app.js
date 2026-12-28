@@ -41,3 +41,7 @@ if (qs("#categoriasTableBody") || qs("#modalCategoria")) initCategorias();
 if (qs("#usuariosTableBody") || qs("#modalUsuario")) initUsuarios();
 if (qs("#modalEditarPerfil") || qs("#formMiCuenta")) initMiCuenta();
 if (qs('form[action*="auth/entrar"]')) initLoginForm();
+
+// TEST cache-bust (quitar al confirmar)
+console.info('[CoffeeFactory] JS actualizado OK - cache bust activo');
+document.documentElement.dataset.cfJs = 'cache-bust-ok';

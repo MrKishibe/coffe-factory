@@ -45,6 +45,87 @@ function recurso(string $ruta): string
     return urlBase() . '/assets/' . ltrim($ruta, '/');
 }
 
+/**
+ * URL de asset con cache busting automático (?v=filemtime).
+ * - Recibe ruta relativa (ej. "assets/css/app.css").
+ * - Construye la ruta física desde la raíz real del proyecto.
+ * - Si existe y es legible, agrega ?v=filemtime.
+ * - Si no existe, devuelve la ruta tal cual (sin warnings).
+ * - Respeta mayúsculas/minúsculas (Linux).
+ */
+function asset_url(string $ruta): string
+{
+    $rutaRelativa = ltrim($ruta, '/');
+    $rutaFisica = dirname(__DIR__, 2) . '/' . $rutaRelativa;
+
+    if (file_exists($rutaFisica) && is_readable($rutaFisica)) {
+        $version = @filemtime($rutaFisica);
+        if ($version !== false) {
+            $separador = strpos($rutaRelativa, '?') === false ? '?' : '&';
+            return urlBase() . '/' . $rutaRelativa . $separador . 'v=' . $version;
+        }
+    }
+
+    return $ruta;
+}
+
+/**
+ * Genera un import map JSON para los módulos JS bajo assets/js.
+ * Así, cuando se actualiza cualquier submódulo (core/modules), el navegador
+ * descarga la versión nueva aunque app.js solo cambie por referencia.
+ */
+function importMapAssetsJs(): string
+{
+    static $json = null;
+    if ($json !== null) {
+        return $json;
+    }
+
+    $baseFisica = dirname(__DIR__, 2) . '/assets/js';
+    $imports = [];
+
+    if (is_dir($baseFisica)) {
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($baseFisica, FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($iterator as $archivo) {
+            if (!$archivo->isFile()) {
+                continue;
+            }
+            $ext = strtolower((string) $archivo->getExtension());
+            if ($ext !== 'js') {
+                continue;
+            }
+            $rutaAbsoluta = $archivo->getPathname();
+            $relativa = ltrim(str_replace('\\', '/', substr($rutaAbsoluta, strlen($baseFisica))), '/');
+            if ($relativa === '' || $relativa === 'app.js') {
+                // app.js es el entrypoint; se versiona directamente en el <script src>.
+                continue;
+            }
+
+            $rutaAsset = 'assets/js/' . $relativa;
+            $version = @filemtime($rutaAbsoluta);
+            $urlVersionada = urlBase() . '/' . $rutaAsset . ($version !== false ? '?v=' . $version : '');
+            $urlSinVersion = urlBase() . '/' . $rutaAsset;
+
+            // Clave relativa (para imports desde app.js como "./core/dom.js").
+            $imports['./' . $relativa] = $urlVersionada;
+            // Clave por URL absoluta/resuelta (cubre imports relativos internos como "../core/dom.js"
+            // que el navegador resuelve a la URL del archivo sin query).
+            $imports[$urlSinVersion] = $urlVersionada;
+        }
+    }
+
+    $json = json_encode(
+        ['imports' => $imports],
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+    );
+    if (!is_string($json) || $json === '') {
+        $json = '{"imports":{}}';
+    }
+    return $json;
+}
+
 /** Versión de caché según el archivo más reciente de assets (incluye @import y módulos JS). */
 function versionAssets(): int
 {
